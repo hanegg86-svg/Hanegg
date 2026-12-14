@@ -192,7 +192,8 @@ function triggerMathCompletionModal() {
     if (typeof totalGoldTrophies !== 'undefined') totalGoldTrophies += 1; else if (typeof totalTrophies !== 'undefined') totalTrophies += 1;
     if (typeof saveUserTrophies === 'function') saveUserTrophies(); 
     if (typeof addEXPToUser === 'function') addEXPToUser(100); 
-    if (typeof incrementTodayRounds === 'function') incrementTodayRounds(); 
+    if (typeof incrementTodayRounds === 'function') incrementTodayRounds();
+    if (typeof markDailyMissionStep === 'function') markDailyMissionStep('math'); 
     mathQuestionIndex = 1; 
     mathBombQuota = 2; // รีเซ็ตโควต้าระเบิดหลังจบเกม
     document.getElementById("summary-total-count").innerText = "5 / 5 ข้อ";

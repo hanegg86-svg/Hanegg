@@ -274,6 +274,7 @@ function submitParentQuestForCheck(questId, questTitle, stars, skillType, skillP
             skillType: skillType || 'none',
             skillPoints: skillPoints || 0
         });
+        if (typeof markDailyMissionStep === 'function') markDailyMissionStep('quest');
         renderParentQuestsList();
         showKidAlert(`ส่งภารกิจ "${questTitle}" ถึงพ่อนะและแม่พัดเพื่อตรวจเรียบร้อยแล้วครับ! ✨`);
     });
@@ -348,23 +349,32 @@ function renderRewardsList() {
         container.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">ยังไม่มีรายการของรางวัล</div>`;
         return;
     }
+    const pinnedId = (typeof getPinnedWishlistIdForCurrentUser === 'function') ? getPinnedWishlistIdForCurrentUser() : null;
     container.innerHTML = rewardsList.map(r => {
         const cType = r.currencyType || "stars";
         const icon = cType === "trophies" ? "🏆" : "⭐";
         const label = cType === "trophies" ? "ถ้วยทอง" : "ดาว";
         const costVal = r.cost !== undefined ? r.cost : r.stars;
+        const isPinned = (!isParentUser && pinnedId && String(pinnedId) === String(r.id));
 
         return `
-        <div class="bg-white p-3.5 rounded-2xl border-2 border-indigo-100 flex justify-between items-center shadow-[0_3px_0_0_rgba(199,210,254,0.65)] gap-2">
-            <div>
-                <div class="font-bold text-slate-800 text-xs font-kids">${r.name}</div>
+        <div class="bg-white p-3.5 rounded-2xl border-2 ${isPinned ? 'border-pink-400 bg-pink-50/40 shadow-[0_3px_0_0_#f472b6]' : 'border-indigo-100 shadow-[0_3px_0_0_rgba(199,210,254,0.65)]'} flex justify-between items-center gap-2">
+            <div class="min-w-0">
+                <div class="font-bold text-slate-800 text-xs font-kids flex items-center gap-1 flex-wrap">
+                    <span>${r.name}</span>
+                    ${isPinned ? '<span class="text-[9px] bg-pink-500 text-white px-1.5 py-0.5 rounded-full font-black">🎯 เป้าหมาย</span>' : ''}
+                </div>
                 <div class="text-[10px] text-amber-600 font-bold">ใช้ ${costVal} ${label} ${icon}</div>
             </div>
-            <div class="flex items-center gap-1.5">
-                ${isParentUser ? `<button onclick="deleteRewardItem('${r.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 p-2 rounded-xl text-xs font-bold border border-rose-200">🗑️ ลบ</button>` : `<button onclick="requestReward('${escapeAttrStr(r.name)}', ${costVal}, '${cType}')" class="bg-indigo-600 hover:bg-indigo-700 border-2 border-indigo-800 shadow-[0_3px_0_0_#3730a3] active:translate-y-0.5 active:shadow-none text-white text-xs font-black py-1.5 px-3 rounded-xl transition font-kids">แลกรางวัล ✨</button>`}
+            <div class="flex items-center gap-1.5 shrink-0">
+                ${isParentUser ? `<button onclick="deleteRewardItem('${r.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 p-2 rounded-xl text-xs font-bold border border-rose-200">🗑️ ลบ</button>` : `
+                    <button onclick="toggleWishlistReward('${r.id}')" class="${isPinned ? 'bg-pink-100 text-pink-700 border-pink-300' : 'bg-slate-50 hover:bg-pink-50 text-slate-500 border-slate-200'} border-2 text-xs font-black py-1.5 px-2 rounded-xl transition font-kids" title="ปักหมุดเป็นเป้าหมายบนหน้าแรก">${isPinned ? '📌 ปักแล้ว' : '📌'}</button>
+                    <button onclick="requestReward('${escapeAttrStr(r.name)}', ${costVal}, '${cType}')" class="bg-indigo-600 hover:bg-indigo-700 border-2 border-indigo-800 shadow-[0_3px_0_0_#3730a3] active:translate-y-0.5 active:shadow-none text-white text-xs font-black py-1.5 px-3 rounded-xl transition font-kids">แลกรางวัล ✨</button>
+                `}
             </div>
         </div>`;
     }).join('');
+    if (typeof renderDailyMissionHub === 'function') renderDailyMissionHub();
 }
 
 function requestReward(rewardName, costReq, currencyType = "stars") {

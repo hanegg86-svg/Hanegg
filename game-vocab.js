@@ -387,6 +387,7 @@ function speakAllPageWords() {
 
 // ระบบส่งขออนุมัติดาวสำหรับการท่องศัพท์ 5 คำ
 function completePageVocab() {
+    if (typeof markDailyMissionStep === 'function') markDailyMissionStep('vocab');
     if (!filteredVocabList || filteredVocabList.length === 0) return;
 
     // หากเป็น พ่อนะ หรือ แม่พัด เข้ามา ให้ดาวได้ทันที
@@ -934,6 +935,7 @@ function triggerPhotoHuntCompletionModal() {
     saveUserStars();
     addEXPToUser(150);
     incrementTodayRounds();
+    if (typeof markDailyMissionStep === 'function') markDailyMissionStep('vocab');
 
     const modeLabel = subjectMode === 'EN' ? 'EN' : 'TH';
     document.getElementById("summary-total-count").innerText = `สำเร็จภารกิจสะกดคำ 5 ข้อ (${modeLabel})!`;
@@ -1099,6 +1101,7 @@ function triggerCompletionModal() {
     saveUserStars();
     addEXPToUser(100);
     incrementTodayRounds();
+    if (typeof markDailyMissionStep === 'function') markDailyMissionStep('vocab');
     document.getElementById("summary-total-count").innerText = "สำเร็จแล้ว!";
     document.getElementById("summary-stars-earned").innerText = "⭐ 1 ดวง";
     document.getElementById("summary-stars-earned").className = "text-sm text-amber-500 font-bold";

@@ -830,6 +830,7 @@ function triggerTDCompletionModal(finalScore) {
         if (typeof saveUserTrophies === 'function') saveUserTrophies();
         if (typeof addEXPToUser === 'function') addEXPToUser(trophiesEarned * 50);
         if (typeof incrementTodayRounds === 'function') incrementTodayRounds();
+    if (typeof markDailyMissionStep === 'function') markDailyMissionStep('math');
 
         const countEl = document.getElementById("summary-total-count"); 
         if (countEl) countEl.innerText = `${finalScore} คะแนน (Math TD - ${tdDifficulty.toUpperCase()})`;

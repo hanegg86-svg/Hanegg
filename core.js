@@ -113,6 +113,7 @@ function cleanupUserListeners() {
     if (unsubUserExp) { unsubUserExp(); unsubUserExp = null; }
     if (unsubUserDailyRounds) { unsubUserDailyRounds(); unsubUserDailyRounds = null; }
     if (unsubUserInventory) { unsubUserInventory(); unsubUserInventory = null; }
+    if (typeof cleanupDailyHubListeners === "function") cleanupDailyHubListeners();
 }
 
 function attachVocabListener() {
@@ -277,6 +278,7 @@ function switchMainTab(tab) {
             if (navQuest) navQuest.className = activeNavCls;
             if (questSec) { questSec.classList.remove("hidden"); questSec.classList.add("flex"); }
             if (typeof renderParentQuestsList === 'function') renderParentQuestsList();
+            if (typeof renderDailyMissionHub === 'function') renderDailyMissionHub();
         } else if (tab === 'game') {
             if (navGame) navGame.className = activeNavCls;
             if (gameSec) { gameSec.classList.remove("hidden"); gameSec.classList.add("flex"); }
@@ -422,7 +424,7 @@ function initFirebase() {
             if (typeof renderParentQuestsList === 'function') renderParentQuestsList();
         });
 
-        if (currentUser) loadUserStars();
+        if (currentUser) { loadUserStars(); if (typeof loadUserDailyHub === "function") loadUserDailyHub(); }
 
     } catch (e) {
         console.error("Firebase Error:", e);
@@ -544,6 +546,7 @@ function setProfile(name, isParent) {
     currentIndex = 0;
     setCorrectAnswers = 0;
     loadUserStars();
+    if (typeof loadUserDailyHub === "function") loadUserDailyHub();
     renderUserSkillsUI();
     if (typeof updateCard === 'function') updateCard();
     if (typeof renderParentQuestsList === 'function') renderParentQuestsList();
@@ -634,6 +637,7 @@ function loadUserStars() {
             if (scoreEl) scoreEl.innerText = totalStars;
             const qStarsEl = document.getElementById("quest-user-stars");
             if (qStarsEl) qStarsEl.innerText = `⭐ ${totalStars}`;
+            if (typeof renderDailyMissionHub === "function") renderDailyMissionHub();
         });
 
         unsubUserTrophies = onValue(ref(db, `user_trophies/${currentUser}`), (snapshot) => {
@@ -643,6 +647,7 @@ function loadUserStars() {
             if (trophyEl) trophyEl.innerText = totalTrophies;
             const qTrophiesEl = document.getElementById("quest-user-trophies");
             if (qTrophiesEl) qTrophiesEl.innerText = `🏆 ${totalTrophies}`;
+            if (typeof renderDailyMissionHub === "function") renderDailyMissionHub();
         });
 
         unsubUserExp = onValue(ref(db, `user_exp/${currentUser}`), (snapshot) => {

@@ -467,7 +467,8 @@ function showCompletionModalDungeon() {
     if (typeof totalGoldTrophies !== 'undefined') totalGoldTrophies += 1; else if (typeof totalTrophies !== 'undefined') totalTrophies += 1;
     if (typeof saveUserTrophies === 'function') saveUserTrophies();
     if (typeof addEXPToUser === 'function') addEXPToUser(100);
-    if (typeof incrementTodayRounds === 'function') incrementTodayRounds(); // บันทึกเพิ่มจำนวนรอบที่เล่นประจำวัน
+    if (typeof incrementTodayRounds === 'function') incrementTodayRounds();
+    if (typeof markDailyMissionStep === 'function') markDailyMissionStep('math'); // บันทึกเพิ่มจำนวนรอบที่เล่นประจำวัน
 
     document.getElementById("summary-total-count").innerText = "พิชิต Number Dungeon 5x5!";
     document.getElementById("summary-stars-earned").innerText = "🏆 ถ้วยทอง 1 ใบ";
