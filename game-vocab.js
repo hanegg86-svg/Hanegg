@@ -16,7 +16,7 @@ let vocabSortMode = 'newest'; // 'newest' | 'oldest' | 'random'
 
 // --- 5 WORDS PER PAGE STATE ---
 let vocabCurrentPage = 0;
-let revealedCardIndices = {}; studiedCardIndices = {}; // บันทึกว่าคำไหนถูกแตะเพื่อเปิดคำแปลบ้าง
+let revealedCardIndices = {}; // บันทึกว่าคำไหนถูกแตะเพื่อเปิดคำแปลบ้าง
 let studiedCardIndices = {}; // บันทึกว่าคำไหนถูกกดเรียน/ฟังเสียงแล้ว
 
 // --- BULK PHOTO HUNT / HANDWRITING CHECKER STATE ---
@@ -527,7 +527,13 @@ function switchBulkPhotoSet(setNum) {
 }
 
 function setupBulkPhotoSheet() {
-    if (!filteredVocabList || filteredVocabList.length === 0) return;
+    const listContainer = document.getElementById("bulk-5-items-list");
+    if (!filteredVocabList || filteredVocabList.length === 0) {
+        if (listContainer) {
+            listContainer.innerHTML = `<div class="col-span-5 text-center text-xs font-bold text-slate-400 py-3">กำลังโหลดคำศัพท์... (หรือยังไม่มีคำศัพท์ในหมวดนี้)</div>`;
+        }
+        return;
+    }
 
     loadParentCustomSets();
     const activeChild = (currentUser === 'พูน' || currentUser === 'เพลิน') ? currentUser : (parentViewFilter !== 'all' ? parentViewFilter : 'พูน');
@@ -554,7 +560,6 @@ function setupBulkPhotoSheet() {
         }
     }
 
-    const listContainer = document.getElementById("bulk-5-items-list");
     if (!listContainer) return;
 
     listContainer.innerHTML = bulkPhotoVocabItems.map((item, idx) => {

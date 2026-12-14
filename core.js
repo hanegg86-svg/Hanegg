@@ -1,8 +1,17 @@
 // core.js (Phase 1 Upgraded)
 // Service Worker Registration
 if ('serviceWorker' in navigator) {
+    let swRefreshing = false;
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !swRefreshing) {
+            swRefreshing = true;
+            window.location.reload();
+        }
+    });
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+            .then((reg) => { if (reg && reg.update) reg.update(); })
             .catch((err) => console.log('Service Worker Registration Failed:', err));
     });
 }
@@ -129,6 +138,7 @@ function attachVocabListener() {
         }
         if (typeof filterVocabForUser === 'function') filterVocabForUser();
         if (typeof updateCard === 'function') updateCard();
+        if (typeof vocabSubMode !== 'undefined' && vocabSubMode === 'photo' && typeof setupBulkPhotoSheet === 'function') setupBulkPhotoSheet();
         if (typeof vocabSubMode !== 'undefined' && vocabSubMode === 'match' && typeof startMatchingGame === 'function') startMatchingGame();
     });
 }
@@ -184,6 +194,10 @@ function calculateSkillLevel(points) {
 }
 
 function initData() {
+    if (!rawVocabList || rawVocabList.length === 0) {
+        const localData = localStorage.getItem(`kids_vocab_${subjectMode.toLowerCase()}_data`);
+        rawVocabList = localData ? JSON.parse(localData) : (subjectMode === 'EN' ? [...defaultVocabEN] : [...defaultVocabTH]);
+    }
     const savedKey = localStorage.getItem("gemini_api_key");
     const keyInput = document.getElementById("input-api-key");
     if (keyInput && savedKey) keyInput.value = savedKey;
@@ -235,7 +249,7 @@ function switchMainTab(tab) {
     currentMainTab = tab;
 
     if (tab !== 'game' && typeof stopAllActiveMiniGames === 'function') {
-        stopAllActiveMiniGames(null);
+        try { stopAllActiveMiniGames(null); } catch (e) { console.error("stopAllActiveMiniGames error:", e); }
     }
 
     const navQuest = document.getElementById("nav-btn-quest");
@@ -258,33 +272,37 @@ function switchMainTab(tab) {
     if (shopSec) { shopSec.classList.add("hidden"); shopSec.classList.remove("flex"); }
     if (langSwitchBox) langSwitchBox.classList.add("hidden");
 
-    if (tab === 'quest') {
-        if (navQuest) navQuest.className = activeNavCls;
-        if (questSec) { questSec.classList.remove("hidden"); questSec.classList.add("flex"); }
-        if (typeof renderParentQuestsList === 'function') renderParentQuestsList();
-    } else if (tab === 'game') {
-        if (navGame) navGame.className = activeNavCls;
-        if (gameSec) { gameSec.classList.remove("hidden"); gameSec.classList.add("flex"); }
-        if (typeof showGameHub === 'function') showGameHub();
-    } else if (tab === 'shop') {
-        if (navShop) navShop.className = activeNavCls;
-        if (shopSec) { shopSec.classList.remove("hidden"); shopSec.classList.add("flex"); }
+    try {
+        if (tab === 'quest') {
+            if (navQuest) navQuest.className = activeNavCls;
+            if (questSec) { questSec.classList.remove("hidden"); questSec.classList.add("flex"); }
+            if (typeof renderParentQuestsList === 'function') renderParentQuestsList();
+        } else if (tab === 'game') {
+            if (navGame) navGame.className = activeNavCls;
+            if (gameSec) { gameSec.classList.remove("hidden"); gameSec.classList.add("flex"); }
+            if (typeof showGameHub === 'function') showGameHub();
+        } else if (tab === 'shop') {
+            if (navShop) navShop.className = activeNavCls;
+            if (shopSec) { shopSec.classList.remove("hidden"); shopSec.classList.add("flex"); }
 
-        const qStarsEl = document.getElementById("quest-user-stars");
-        if (qStarsEl) qStarsEl.innerText = `⭐ ${totalStars}`;
+            const qStarsEl = document.getElementById("quest-user-stars");
+            if (qStarsEl) qStarsEl.innerText = `⭐ ${totalStars}`;
 
-        const qTrophiesEl = document.getElementById("quest-user-trophies");
-        if (qTrophiesEl) qTrophiesEl.innerText = `🏆 ${totalTrophies}`;
+            const qTrophiesEl = document.getElementById("quest-user-trophies");
+            if (qTrophiesEl) qTrophiesEl.innerText = `🏆 ${totalTrophies}`;
 
-        const parentAddSec = document.getElementById("parent-add-reward-section");
-        if (parentAddSec) {
-            if (isParentUser) parentAddSec.classList.remove("hidden");
-            else parentAddSec.classList.add("hidden");
+            const parentAddSec = document.getElementById("parent-add-reward-section");
+            if (parentAddSec) {
+                if (isParentUser) parentAddSec.classList.remove("hidden");
+                else parentAddSec.classList.add("hidden");
+            }
+            if (typeof switchRewardTab === 'function') switchRewardTab('shop');
+            if (typeof renderRewardsList === 'function') renderRewardsList();
         }
-        if (typeof switchRewardTab === 'function') switchRewardTab('shop');
-        if (typeof renderRewardsList === 'function') renderRewardsList();
+        checkDailyLimitStatus();
+    } catch (e) {
+        console.error("switchMainTab error:", e);
     }
-    checkDailyLimitStatus();
 }
 
 function initFirebase() {
@@ -426,9 +444,13 @@ function selectProfile(name, requiresPin) {
         const pinModal = document.getElementById("pin-modal");
         if (pinModal) pinModal.classList.remove("hidden");
     } else {
-        setProfile(name, false);
         const pModal = document.getElementById("profile-modal");
         if (pModal) pModal.classList.add("hidden");
+        try {
+            setProfile(name, false);
+        } catch (err) {
+            console.error("setProfile error:", err);
+        }
     }
 }
 
@@ -437,10 +459,15 @@ function verifyPin() {
     const currentSavedPin = localStorage.getItem("parent_pin") || "1234";
 
     if (pin === currentSavedPin) {
-        setProfile(pendingProfile, true);
+        const targetProfile = pendingProfile;
         closePinModal();
         const pModal = document.getElementById("profile-modal");
         if (pModal) pModal.classList.add("hidden");
+        try {
+            setProfile(targetProfile, true);
+        } catch (err) {
+            console.error("setProfile error:", err);
+        }
     } else {
         showKidAlert("รหัสผ่านไม่ถูกต้อง! ลองใหม่อีกครั้งนะครับ", { type: 'error', emoji: '🔒' });
     }
