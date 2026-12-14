@@ -1,3 +1,4 @@
+// core.js (Phase 1 Upgraded)
 // Service Worker Registration
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -50,13 +51,13 @@ let defaultParentQuests = [
 
 let parentQuestsList = [];
 let rewardsList = [];
-let userInventoryList = []; 
-let subjectMode = "EN"; 
-let rawVocabList = []; 
-let filteredVocabList = []; 
+let userInventoryList = [];
+let subjectMode = "EN";
+let rawVocabList = [];
+let filteredVocabList = [];
 let notificationsList = [];
 let currentIndex = 0;
-let setCorrectAnswers = 0; 
+let setCorrectAnswers = 0;
 
 // --- DUAL CURRENCY STATE ---
 let totalStars = 0;
@@ -65,7 +66,7 @@ let totalTrophies = 0;
 let isFlipped = false;
 let currentResizedBase64 = null;
 
-let currentUser = null; 
+let currentUser = null;
 let pendingProfile = null;
 let isParentUser = false;
 let currentMainTab = 'quest';
@@ -86,8 +87,6 @@ let userSkillsList = {
     'เพลิน': { knowledge: 0, fitness: 0, wealth: 0 }
 };
 
-window.currentUserData = window.currentUserData || { plantLibrary: [] };
-
 let dbRefVocabEN, dbRefVocabTH, dbRefNotify, dbRefRewards, dbRefParentQuests, dbRefDailyConfig, dbRefLevelConfig, dbRefUserSkills;
 let isFirebaseActive = false;
 
@@ -97,7 +96,6 @@ let unsubUserTrophies = null;
 let unsubUserExp = null;
 let unsubUserDailyRounds = null;
 let unsubUserInventory = null;
-let unsubUserPlantLibrary = null;
 let unsubVocab = null;
 
 function cleanupUserListeners() {
@@ -106,7 +104,6 @@ function cleanupUserListeners() {
     if (unsubUserExp) { unsubUserExp(); unsubUserExp = null; }
     if (unsubUserDailyRounds) { unsubUserDailyRounds(); unsubUserDailyRounds = null; }
     if (unsubUserInventory) { unsubUserInventory(); unsubUserInventory = null; }
-    if (unsubUserPlantLibrary) { unsubUserPlantLibrary(); unsubUserPlantLibrary = null; }
 }
 
 function attachVocabListener() {
@@ -139,20 +136,20 @@ function attachVocabListener() {
 function switchSubjectMode(mode) {
     if (subjectMode === mode) return;
     subjectMode = mode;
-    
+
     const btnEN = document.getElementById("mode-en-btn");
     const btnTH = document.getElementById("mode-th-btn");
     if (btnEN && btnTH) {
         if (mode === 'EN') {
-            btnEN.className = "px-2.5 py-1 rounded-xl text-xs font-black bg-white text-pink-700 shadow-sm transition";
+            btnEN.className = "px-2.5 py-1 rounded-xl text-xs font-black bg-white text-indigo-800 shadow-sm transition";
             btnTH.className = "px-2.5 py-1 rounded-xl text-xs font-black text-white hover:bg-white/20 transition";
         } else {
-            btnTH.className = "px-2.5 py-1 rounded-xl text-xs font-black bg-white text-pink-700 shadow-sm transition";
+            btnTH.className = "px-2.5 py-1 rounded-xl text-xs font-black bg-white text-indigo-800 shadow-sm transition";
             btnEN.className = "px-2.5 py-1 rounded-xl text-xs font-black text-white hover:bg-white/20 transition";
         }
     }
 
-    currentIndex = 0; 
+    currentIndex = 0;
     setCorrectAnswers = 0;
 
     if (isFirebaseActive) {
@@ -168,7 +165,7 @@ function switchSubjectMode(mode) {
 
 function getTodayDateString() {
     const today = new Date();
-    return `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}`;
+    return `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
 }
 
 function shuffleArray(array) {
@@ -208,13 +205,13 @@ function initData() {
     isDailyLimitEnabled = localStorage.getItem("enable_daily_limit") !== "false";
     dailyLimitRounds = parseInt(localStorage.getItem("daily_limit_rounds") || "3", 10);
     maxLevel = parseInt(localStorage.getItem("max_level") || "20", 10);
-    
+
     const maxLvlInput = document.getElementById("input-max-level");
     if (maxLvlInput) maxLvlInput.value = maxLevel;
 
     const savedAvatars = localStorage.getItem("level_avatars_config");
     if (savedAvatars) levelAvatarsConfig = JSON.parse(savedAvatars);
-    
+
     const dailyLimitCheck = document.getElementById("input-enable-daily-limit");
     if (dailyLimitCheck) dailyLimitCheck.checked = isDailyLimitEnabled;
 
@@ -237,6 +234,10 @@ function initData() {
 function switchMainTab(tab) {
     currentMainTab = tab;
 
+    if (tab !== 'game' && typeof stopAllActiveMiniGames === 'function') {
+        stopAllActiveMiniGames(null);
+    }
+
     const navQuest = document.getElementById("nav-btn-quest");
     const navGame = document.getElementById("nav-btn-game");
     const navShop = document.getElementById("nav-btn-shop");
@@ -245,8 +246,11 @@ function switchMainTab(tab) {
     const shopSec = document.getElementById("main-shop-tab");
     const langSwitchBox = document.getElementById("lang-switch-box");
 
+    const activeNavCls = "flex flex-col items-center gap-0.5 text-pink-600 bg-pink-50 border-2 border-pink-200 rounded-2xl flex-1 py-1.5 mx-1 shadow-2xs transition scale-105";
+    const inactiveNavCls = "flex flex-col items-center gap-0.5 text-slate-400 border-2 border-transparent rounded-2xl flex-1 py-1.5 mx-1 transition hover:text-slate-600 active:scale-95";
+
     [navQuest, navGame, navShop].forEach(n => {
-        if (n) { n.classList.remove("text-indigo-600"); n.classList.add("text-slate-400"); }
+        if (n) n.className = inactiveNavCls;
     });
 
     if (questSec) { questSec.classList.add("hidden"); questSec.classList.remove("flex"); }
@@ -255,30 +259,27 @@ function switchMainTab(tab) {
     if (langSwitchBox) langSwitchBox.classList.add("hidden");
 
     if (tab === 'quest') {
-        if (navQuest) { navQuest.classList.remove("text-slate-400"); navQuest.classList.add("text-indigo-600"); }
+        if (navQuest) navQuest.className = activeNavCls;
         if (questSec) { questSec.classList.remove("hidden"); questSec.classList.add("flex"); }
         if (typeof renderParentQuestsList === 'function') renderParentQuestsList();
     } else if (tab === 'game') {
-        if (navGame) { navGame.classList.remove("text-slate-400"); navGame.classList.add("text-indigo-600"); }
+        if (navGame) navGame.className = activeNavCls;
         if (gameSec) { gameSec.classList.remove("hidden"); gameSec.classList.add("flex"); }
-        if (typeof switchMiniGame === 'function') switchMiniGame(currentMiniGame);
+        if (typeof showGameHub === 'function') showGameHub();
     } else if (tab === 'shop') {
-        if (navShop) { navShop.classList.remove("text-slate-400"); navShop.classList.add("text-indigo-600"); }
+        if (navShop) navShop.className = activeNavCls;
         if (shopSec) { shopSec.classList.remove("hidden"); shopSec.classList.add("flex"); }
-        
+
         const qStarsEl = document.getElementById("quest-user-stars");
         if (qStarsEl) qStarsEl.innerText = `⭐ ${totalStars}`;
-        
+
         const qTrophiesEl = document.getElementById("quest-user-trophies");
         if (qTrophiesEl) qTrophiesEl.innerText = `🏆 ${totalTrophies}`;
-        
+
         const parentAddSec = document.getElementById("parent-add-reward-section");
         if (parentAddSec) {
-            if (isParentUser) {
-                parentAddSec.classList.remove("hidden");
-            } else {
-                parentAddSec.classList.add("hidden");
-            }
+            if (isParentUser) parentAddSec.classList.remove("hidden");
+            else parentAddSec.classList.add("hidden");
         }
         if (typeof switchRewardTab === 'function') switchRewardTab('shop');
         if (typeof renderRewardsList === 'function') renderRewardsList();
@@ -291,14 +292,14 @@ function initFirebase() {
     let firebaseConfig = embeddedFirebaseConfig;
 
     if (configStr) {
-        try { firebaseConfig = JSON.parse(configStr); } 
+        try { firebaseConfig = JSON.parse(configStr); }
         catch (e) { console.error("Local config parse error, using embedded config", e); }
     }
 
     if (!firebaseConfig || !firebaseConfig.apiKey) {
         const localData = localStorage.getItem(`kids_vocab_${subjectMode.toLowerCase()}_data`);
         rawVocabList = localData ? JSON.parse(localData) : (subjectMode === 'EN' ? [...defaultVocabEN] : [...defaultVocabTH]);
-        
+
         const localRewards = localStorage.getItem("kids_rewards_list");
         rewardsList = localRewards ? JSON.parse(localRewards) : [...defaultRewards];
 
@@ -307,6 +308,11 @@ function initFirebase() {
 
         const localSkills = localStorage.getItem("kids_user_skills");
         if (localSkills) userSkillsList = JSON.parse(localSkills);
+
+        const localNotify = localStorage.getItem("kids_notifications_local");
+        if (localNotify) {
+            try { notificationsList = JSON.parse(localNotify); } catch (e) {}
+        }
 
         if (typeof filterVocabForUser === 'function') filterVocabForUser();
         if (typeof updateCard === 'function') updateCard();
@@ -320,7 +326,7 @@ function initFirebase() {
         const { initializeApp, getDatabase, ref, onValue, set } = window.firebaseModules;
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
-        
+
         dbRefVocabEN = ref(db, 'kids_vocab_en_shared');
         dbRefVocabTH = ref(db, 'kids_vocab_th_shared');
         dbRefNotify = ref(db, 'kids_notifications');
@@ -369,7 +375,7 @@ function initFirebase() {
             const data = snapshot.val();
             let parsedRewards = [];
             if (data) { parsedRewards = Array.isArray(data) ? data : Object.values(data); }
-            if (parsedRewards.length > 0) { rewardsList = parsedRewards; } 
+            if (parsedRewards.length > 0) { rewardsList = parsedRewards; }
             else { rewardsList = [...defaultRewards]; set(dbRefRewards, rewardsList); }
             if (typeof renderRewardsList === 'function') renderRewardsList();
         });
@@ -378,7 +384,7 @@ function initFirebase() {
             const data = snapshot.val();
             let parsedQuests = [];
             if (data) { parsedQuests = Array.isArray(data) ? data : Object.values(data); }
-            if (parsedQuests.length > 0) { parentQuestsList = parsedQuests; } 
+            if (parsedQuests.length > 0) { parentQuestsList = parsedQuests; }
             else { parentQuestsList = [...defaultParentQuests]; set(dbRefParentQuests, parentQuestsList); }
             if (typeof renderParentQuestsList === 'function') renderParentQuestsList();
         });
@@ -405,9 +411,9 @@ function initFirebase() {
     }
 }
 
-function openProfileModal() { 
+function openProfileModal() {
     const pModal = document.getElementById("profile-modal");
-    if (pModal) pModal.classList.remove("hidden"); 
+    if (pModal) pModal.classList.remove("hidden");
 }
 
 function selectProfile(name, requiresPin) {
@@ -436,7 +442,7 @@ function verifyPin() {
         const pModal = document.getElementById("profile-modal");
         if (pModal) pModal.classList.add("hidden");
     } else {
-        alert(`รหัสผ่านไม่ถูกต้อง!`);
+        showKidAlert("รหัสผ่านไม่ถูกต้อง! ลองใหม่อีกครั้งนะครับ", { type: 'error', emoji: '🔒' });
     }
 }
 
@@ -453,14 +459,18 @@ function setProfile(name, isParent) {
     localStorage.setItem("last_active_user", name);
     localStorage.setItem("last_is_parent", isParent ? "true" : "false");
 
+    if (typeof applyUserTheme === 'function') {
+        applyUserTheme(name, isParent);
+    }
+
     const userNameEl = document.getElementById("user-name");
     if (userNameEl) userNameEl.innerText = name;
-    
-    const avatarImages = { 
-        'พ่อนะ': 'luigi.png', 
-        'แม่พัด': 'rosalina.png', 
-        'พูน': 'mario.png', 
-        'เพลิน': 'peach.png' 
+
+    const avatarImages = {
+        'พ่อนะ': 'luigi.png',
+        'แม่พัด': 'rosalina.png',
+        'พูน': 'mario.png',
+        'เพลิน': 'peach.png'
     };
 
     const avatarImgEl = document.getElementById("user-avatar-img");
@@ -503,7 +513,7 @@ function setProfile(name, isParent) {
 
     if (typeof switchVocabPlayMode === 'function') switchVocabPlayMode('cards');
     if (typeof filterVocabForUser === 'function') filterVocabForUser();
-    
+
     currentIndex = 0;
     setCorrectAnswers = 0;
     loadUserStars();
@@ -511,30 +521,15 @@ function setProfile(name, isParent) {
     if (typeof updateCard === 'function') updateCard();
     if (typeof renderParentQuestsList === 'function') renderParentQuestsList();
     if (typeof renderNotifications === 'function') renderNotifications();
-    if (typeof renderPlantLibrary === 'function') renderPlantLibrary();
-}
-
-function saveUserData() {
-    if (!currentUser) return;
-    if (!window.currentUserData) window.currentUserData = {};
-    const plantLib = window.currentUserData.plantLibrary || [];
-
-    if (isFirebaseActive) {
-        const { ref, set } = window.firebaseModules;
-        const db = window.firebaseModules.getDatabase();
-        set(ref(db, `user_plant_library/${currentUser}`), plantLib);
-    } else {
-        localStorage.setItem(`user_plant_library_${currentUser}`, JSON.stringify(plantLib));
-    }
 }
 
 function addSkillPointsToUser(childName, skillType, points) {
     if (!childName || !skillType || points <= 0) return;
-    
+
     if (!userSkillsList[childName]) {
         userSkillsList[childName] = { knowledge: 0, fitness: 0, wealth: 0 };
     }
-    
+
     userSkillsList[childName][skillType] = (userSkillsList[childName][skillType] || 0) + points;
 
     if (isFirebaseActive) {
@@ -558,11 +553,11 @@ function renderUserSkillsUI() {
     container.classList.remove("hidden");
 
     const skills = userSkillsList[currentUser] || { knowledge: 0, fitness: 0, wealth: 0 };
-    
+
     const skillConfig = [
-        { key: 'knowledge', name: '🧠 ความรู้', color: 'bg-blue-500' },
-        { key: 'fitness', name: '💪 พลังกาย', color: 'bg-emerald-500' },
-        { key: 'wealth', name: '🪙 ความร่ำรวย', color: 'bg-amber-500' }
+        { key: 'knowledge', name: '🧠 ความรู้', bar: 'from-sky-400 to-blue-500', card: 'bg-sky-50/90 border-sky-200', badge: 'bg-sky-500 text-white' },
+        { key: 'fitness',   name: '💪 พลังกาย', bar: 'from-emerald-400 to-green-500', card: 'bg-emerald-50/90 border-emerald-200', badge: 'bg-emerald-500 text-white' },
+        { key: 'wealth',    name: '🪙 ความร่ำรวย', bar: 'from-amber-400 to-orange-500', card: 'bg-amber-50/90 border-amber-200', badge: 'bg-amber-500 text-white' }
     ];
 
     let html = '';
@@ -572,13 +567,13 @@ function renderUserSkillsUI() {
         const progressPct = lvlData.isMax ? 100 : (lvlData.currentLevelPoints / 10) * 100;
 
         html += `
-            <div class="bg-white p-2.5 rounded-2xl border border-indigo-100 shadow-2xs space-y-1">
-                <div class="flex justify-between items-center text-xs font-bold font-kids">
-                    <span class="text-slate-700">${s.name}</span>
-                    <span class="text-indigo-600">Lv.${lvlData.level} / 5 (${pts} แต้ม)</span>
+            <div class="${s.card} p-3 rounded-2xl border-2 shadow-[0_3px_0_0_rgba(148,163,184,0.25)] space-y-1.5">
+                <div class="flex justify-between items-center text-xs font-black font-kids">
+                    <span class="text-slate-800">${s.name}</span>
+                    <span class="${s.badge} px-2 py-0.5 rounded-full text-[10px] shadow-2xs">Lv.${lvlData.level}/5 (${pts} แต้ม)</span>
                 </div>
-                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="${s.color} h-full transition-all duration-500 rounded-full" style="width: ${progressPct}%"></div>
+                <div class="w-full bg-white h-3 rounded-full overflow-hidden border border-slate-200/80 p-0.5">
+                    <div class="bg-gradient-to-r ${s.bar} h-full transition-all duration-500 rounded-full" style="width: ${progressPct}%"></div>
                 </div>
             </div>
         `;
@@ -600,12 +595,11 @@ function calculateLevelFromEXP(exp) {
 
 function loadUserStars() {
     cleanupUserListeners();
-    if (!window.currentUserData) window.currentUserData = {};
 
     if (isFirebaseActive && currentUser) {
         const { ref, onValue } = window.firebaseModules;
         const db = window.firebaseModules.getDatabase();
-        
+
         unsubUserStars = onValue(ref(db, `user_stars/${currentUser}`), (snapshot) => {
             const val = snapshot.val();
             totalStars = val !== null ? val : 0;
@@ -629,30 +623,6 @@ function loadUserStars() {
             currentChildEXP = val !== null ? val : 0;
             updateUserLevelAndAvatarDisplay();
         });
-
-        if (isParentUser) {
-            unsubUserPlantLibrary = onValue(ref(db, `user_plant_library`), (snapshot) => {
-                const val = snapshot.val() || {};
-                let combined = [];
-                ['พูน', 'เพลิน'].forEach(c => {
-                    const cData = val[c];
-                    if (cData) {
-                        const arr = Array.isArray(cData) ? cData : Object.values(cData);
-                        arr.forEach(item => combined.push({ ...item, owner: c }));
-                    }
-                });
-                window.currentUserData.plantLibrary = combined;
-                if (typeof renderPlantLibrary === 'function') renderPlantLibrary();
-            });
-        } else {
-            unsubUserPlantLibrary = onValue(ref(db, `user_plant_library/${currentUser}`), (snapshot) => {
-                const val = snapshot.val();
-                let parsed = [];
-                if (val) { parsed = Array.isArray(val) ? val : Object.values(val); }
-                window.currentUserData.plantLibrary = parsed;
-                if (typeof renderPlantLibrary === 'function') renderPlantLibrary();
-            });
-        }
 
         const todayStr = getTodayDateString();
         unsubUserDailyRounds = onValue(ref(db, `user_daily_rounds/${currentUser}/${todayStr}`), (snapshot) => {
@@ -700,27 +670,9 @@ function loadUserStars() {
         currentChildEXP = parseInt(localStorage.getItem(`user_exp_${currentUser || 'guest'}`) || "0", 10);
         updateUserLevelAndAvatarDisplay();
 
-        if (isParentUser) {
-            let combined = [];
-            ['พูน', 'เพลิน'].forEach(c => {
-                const localPlantData = localStorage.getItem(`user_plant_library_${c}`);
-                if (localPlantData) {
-                    try {
-                        const parsed = JSON.parse(localPlantData);
-                        parsed.forEach(item => combined.push({ ...item, owner: c }));
-                    } catch (e) {}
-                }
-            });
-            window.currentUserData.plantLibrary = combined;
-        } else {
-            const localPlantData = localStorage.getItem(`user_plant_library_${currentUser || 'guest'}`);
-            window.currentUserData.plantLibrary = localPlantData ? JSON.parse(localPlantData) : [];
-        }
-        if (typeof renderPlantLibrary === 'function') renderPlantLibrary();
-
         const todayStr = getTodayDateString();
         todayPlayedRounds = parseInt(localStorage.getItem(`daily_rounds_${currentUser}_${todayStr}`) || "0", 10);
-        
+
         if (isParentUser) {
             userInventoryList = [];
             ['พูน', 'เพลิน'].forEach(c => {
@@ -758,7 +710,7 @@ function updateUserLevelAndAvatarDisplay() {
             expBarContainer.classList.remove("hidden");
             const expLvlText = document.getElementById("exp-level-text");
             if (expLvlText) expLvlText.innerText = `Lv.${currentChildLevel}`;
-            
+
             const pct = Math.min(100, Math.round((lvlData.currentLevelEXP / lvlData.nextLevelReqEXP) * 100));
             const expProg = document.getElementById("exp-progress");
             if (expProg) expProg.style.width = `${pct}%`;
@@ -791,7 +743,7 @@ function updateUserLevelAndAvatarDisplay() {
             if (heroExpContainer) heroExpContainer.classList.remove("hidden");
             const pct = Math.min(100, Math.round((lvlData.currentLevelEXP / lvlData.nextLevelReqEXP) * 100));
             if (heroExpBar) heroExpBar.style.width = `${pct}%`;
-            if (heroExpText) heroExpText.innerText = `${lvlData.currentLevelEXP}/${lvlData.nextLevelReqEXP} EXP`;
+            if (heroExpText) heroExpText.innerText = `${lvlData.currentLevelEXP}/${lvlData.nextLevelReqEXP}`;
 
             const childAvatars = levelAvatarsConfig[currentUser] || {};
             const customAvatarUrl = childAvatars[currentChildLevel];
@@ -803,11 +755,19 @@ function updateUserLevelAndAvatarDisplay() {
                 }
                 if (heroEmojiEl) heroEmojiEl.classList.add("hidden");
             } else {
-                if (heroImgEl) heroImgEl.classList.add("hidden");
-                if (heroEmojiEl) {
-                    heroEmojiEl.classList.remove("hidden");
-                    heroEmojiEl.innerText = currentUser === 'เพลิน' ? '👧' : '👦';
+                const defaultChildImg = currentUser === 'เพลิน' ? 'peach.png' : 'mario.png';
+                if (heroImgEl) {
+                    heroImgEl.src = defaultChildImg;
+                    heroImgEl.classList.remove("hidden");
+                    heroImgEl.onerror = () => {
+                        heroImgEl.classList.add("hidden");
+                        if (heroEmojiEl) {
+                            heroEmojiEl.classList.remove("hidden");
+                            heroEmojiEl.innerText = currentUser === 'เพลิน' ? '👧' : '👦';
+                        }
+                    };
                 }
+                if (heroEmojiEl) heroEmojiEl.classList.add("hidden");
             }
         }
     }
@@ -815,6 +775,7 @@ function updateUserLevelAndAvatarDisplay() {
 
 function addEXPToUser(amount) {
     if (isParentUser || !currentUser) return;
+    const prevLvl = currentChildLevel;
     currentChildEXP += amount;
     if (isFirebaseActive) {
         const { ref, set } = window.firebaseModules;
@@ -824,6 +785,10 @@ function addEXPToUser(amount) {
         localStorage.setItem(`user_exp_${currentUser || 'guest'}`, currentChildEXP.toString());
     }
     updateUserLevelAndAvatarDisplay();
+    if (currentChildLevel > prevLvl && typeof launchConfetti === 'function') {
+        if (window.AppSFX) window.AppSFX.playFanfare();
+        launchConfetti(2400);
+    }
 }
 
 function saveUserStars() {
@@ -867,22 +832,6 @@ function incrementTodayRounds() {
     checkDailyLimitStatus();
 }
 
-function sendInAppNotification(type, payload) {
-    if (isFirebaseActive && window.firebaseModules) {
-        const { ref, push, set } = window.firebaseModules;
-        const db = window.firebaseModules.getDatabase();
-        const notifyRef = ref(db, 'kids_notifications');
-        const newNotif = push(notifyRef);
-        set(newNotif, {
-            type,
-            payload,
-            timestamp: Date.now(),
-            read: false
-        }).catch(err => console.error("Notification push error:", err));
-    }
-}
-
-// อัปเดต checkDailyLimitStatus() โดยตัด canvas และปุ่ม Town Builder ออก
 function checkDailyLimitStatus() {
     const limitBanner = document.getElementById("daily-limit-banner");
     const checkBtn = document.getElementById("btn-check-answer");
@@ -890,14 +839,23 @@ function checkDailyLimitStatus() {
     const tdBtns = document.querySelectorAll('.td-choice-btn');
     const tdUltBtn = document.getElementById('td-ultimate-btn');
     const quotaText = document.getElementById("daily-quota-text");
+    const hubQuotaBadge = document.getElementById("hub-daily-quota-badge");
     const limitRoundsText = document.getElementById("limit-rounds-text");
 
     if (limitRoundsText) limitRoundsText.innerText = dailyLimitRounds;
 
     if (!isParentUser && isDailyLimitEnabled) {
+        const quotaLabel = `โควต้าวันนี้ ${todayPlayedRounds}/${dailyLimitRounds} รอบ`;
         if (quotaText) {
-            quotaText.innerText = `โควต้ารวมวันนี้ ${todayPlayedRounds}/${dailyLimitRounds} รอบ`;
+            quotaText.innerText = quotaLabel;
             quotaText.classList.remove("hidden");
+        }
+        if (hubQuotaBadge) {
+            hubQuotaBadge.innerText = todayPlayedRounds >= dailyLimitRounds ? `🛑 ครบโควต้าวันนี้แล้ว (${todayPlayedRounds}/${dailyLimitRounds})` : `🎯 ${quotaLabel}`;
+            hubQuotaBadge.className = todayPlayedRounds >= dailyLimitRounds
+                ? "text-xs font-black bg-rose-100 text-rose-800 border-2 border-rose-300 px-3 py-1 rounded-full font-kids"
+                : "text-xs font-black bg-amber-100 text-amber-900 border-2 border-amber-300 px-3 py-1 rounded-full font-kids";
+            hubQuotaBadge.classList.remove("hidden");
         }
         if (todayPlayedRounds >= dailyLimitRounds) {
             if (limitBanner) limitBanner.classList.remove("hidden");
@@ -915,6 +873,7 @@ function checkDailyLimitStatus() {
     } else {
         if (limitBanner) limitBanner.classList.add("hidden");
         if (quotaText) quotaText.classList.add("hidden");
+        if (hubQuotaBadge) hubQuotaBadge.classList.add("hidden");
         if (checkBtn) { checkBtn.disabled = false; checkBtn.classList.remove("opacity-50", "cursor-not-allowed"); }
         if (mathCombineBtn) { mathCombineBtn.disabled = false; mathCombineBtn.classList.remove("opacity-50", "cursor-not-allowed"); }
         if (tdBtns) tdBtns.forEach(btn => { btn.disabled = false; btn.classList.remove("opacity-50", "cursor-not-allowed"); });
@@ -927,7 +886,7 @@ function updateStorageProgressBar() {
     for (let x in localStorage) {
         if (localStorage.hasOwnProperty(x)) { totalBytes += ((localStorage[x].length + x.length) * 2); }
     }
-    const maxBytes = 5 * 1024 * 1024; 
+    const maxBytes = 5 * 1024 * 1024;
     const currentMB = (totalBytes / (1024 * 1024)).toFixed(2);
     let percentage = (totalBytes / maxBytes) * 100;
     if (percentage > 100) percentage = 100;
@@ -944,15 +903,15 @@ function updateStorageProgressBar() {
     }
 }
 
-function openKeyModal() { 
-    if (!isParentUser) { alert("เข้าใช้งานได้เฉพาะพ่อนะ และ แม่พัด เท่านั้นครับ!"); return; }
+function openKeyModal() {
+    if (!isParentUser) { showKidAlert("เข้าใช้งานได้เฉพาะพ่อนะ และ แม่พัด เท่านั้นครับ!", { type: 'warn' }); return; }
     updateStorageProgressBar();
     const kModal = document.getElementById("key-modal");
-    if (kModal) kModal.classList.remove("hidden"); 
+    if (kModal) kModal.classList.remove("hidden");
 }
-function closeKeyModal() { 
+function closeKeyModal() {
     const kModal = document.getElementById("key-modal");
-    if (kModal) kModal.classList.add("hidden"); 
+    if (kModal) kModal.classList.add("hidden");
 }
 
 function saveApiKey() {
@@ -964,7 +923,7 @@ function saveApiKey() {
 
     const limitCheck = document.getElementById("input-enable-daily-limit");
     if (limitCheck) isDailyLimitEnabled = limitCheck.checked;
-    
+
     const limitRoundsInput = document.getElementById("input-daily-limit-rounds");
     if (limitRoundsInput) dailyLimitRounds = parseInt(limitRoundsInput.value || "3", 10);
 
@@ -979,16 +938,17 @@ function saveApiKey() {
     if (key) localStorage.setItem("gemini_api_key", key); else localStorage.removeItem("gemini_api_key");
     if (newPin) {
         if (newPin.length === 4 && /^\d+$/.test(newPin)) localStorage.setItem("parent_pin", newPin);
-        else { alert("กรุณากรอกรหัส PIN เป็นตัวเลข 4 หลักเท่านั้นครับ"); return; }
+        else { showKidAlert("กรุณากรอกรหัส PIN เป็นตัวเลข 4 หลักเท่านั้นครับ", { type: 'warn' }); return; }
     }
     if (fbConfig) {
         localStorage.setItem("firebase_config", fbConfig);
-        alert("บันทึกการตั้งค่าเรียบร้อยแล้ว! ระบบจะรีเฟรชหน้าเพื่อโหลดข้อมูลใหม่");
-        window.location.reload();
+        showKidAlert("บันทึกการตั้งค่าเรียบร้อยแล้ว! ระบบจะรีเฟรชหน้าเพื่อโหลดข้อมูลใหม่", { type: 'success' }).then(() => {
+            window.location.reload();
+        });
         return;
     }
 
-    alert("บันทึกการตั้งค่าเรียบร้อยแล้ว!");
+    showKidAlert("บันทึกการตั้งค่าเรียบร้อยแล้ว!", { type: 'success' });
     checkDailyLimitStatus();
     closeKeyModal();
 }
@@ -1000,9 +960,9 @@ function openLevelAvatarModal() {
     const lvlModal = document.getElementById("level-avatar-modal");
     if (lvlModal) lvlModal.classList.remove("hidden");
 }
-function closeLevelAvatarModal() { 
+function closeLevelAvatarModal() {
     const lvlModal = document.getElementById("level-avatar-modal");
-    if (lvlModal) lvlModal.classList.add("hidden"); 
+    if (lvlModal) lvlModal.classList.add("hidden");
 }
 
 function updateMaxLevelSetting() {
@@ -1098,7 +1058,7 @@ function handleLevelAvatarUpload(event, child, lvl) {
             levelAvatarsConfig[child][lvl] = canvas.toDataURL("image/jpeg", 0.75);
             saveLevelConfigToStorage();
             renderLevelAvatarList();
-            alert(`อัปโหลดรูปตัวละครของน้อง ${child} สำหรับ Level ${lvl} เรียบร้อยแล้ว!`);
+            showKidAlert(`อัปโหลดรูปตัวละครของน้อง ${child} สำหรับ Level ${lvl} เรียบร้อยแล้ว!`, { type: 'success' });
         };
         img.src = e.target.result;
     };
@@ -1107,22 +1067,22 @@ function handleLevelAvatarUpload(event, child, lvl) {
 
 function deleteLevelAvatar(child, lvl) {
     if (!isParentUser) return;
-    if (confirm(`ลบรูปตัวละคร Level ${lvl} ของน้อง ${child} ใช่ไหม?`)) {
+    showKidConfirm(`ลบรูปตัวละคร Level ${lvl} ของน้อง ${child} ใช่ไหม?`, () => {
         if (levelAvatarsConfig[child] && levelAvatarsConfig[child][lvl]) {
             delete levelAvatarsConfig[child][lvl];
             saveLevelConfigToStorage();
             renderLevelAvatarList();
         }
-    }
+    }, { type: 'warn', emoji: '🗑️' });
 }
 
 async function clearAppCacheAndReload() {
     if (!isParentUser) {
-        alert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถล้างแคชระบบได้ครับ!");
+        showKidAlert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถล้างแคชระบบได้ครับ!", { type: 'warn' });
         return;
     }
 
-    if (confirm("คุณต้องการล้างแคชแอปทั้งหมดและรีเฟรชระบบใหม่ใช่หรือไม่?")) {
+    showKidConfirm("คุณต้องการล้างแคชแอปทั้งหมดและรีเฟรชระบบใหม่ใช่หรือไม่?", async () => {
         try {
             if ('caches' in window) {
                 const cacheNames = await caches.keys();
@@ -1134,11 +1094,12 @@ async function clearAppCacheAndReload() {
                     await registration.unregister();
                 }
             }
-            alert("ล้างแคชแอปเรียบร้อยแล้ว ระบบกำลังรีเฟรชหน้าใหม่...");
-            window.location.reload(true);
+            showKidAlert("ล้างแคชแอปเรียบร้อยแล้ว ระบบกำลังรีเฟรชหน้าใหม่...", { type: 'success' }).then(() => {
+                window.location.reload(true);
+            });
         } catch (err) {
             console.error("Clear Cache Error:", err);
             window.location.reload(true);
         }
-    }
+    }, { type: 'warn', emoji: '🗑️' });
 }

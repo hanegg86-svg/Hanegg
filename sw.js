@@ -1,17 +1,19 @@
-// sw.js - Service Worker for Han Vocab & Learning Games
-const CACHE_NAME = 'han-vocab-cache-v4';
+// sw.js - Service Worker for Han Vocab & Learning Games (Phase 1)
+const CACHE_NAME = 'han-vocab-cache-v5';
 
-// รายการไฟล์ที่ต้องการทำ Pre-cache (ตัด Asset ของ Town Builder ออกทั้งหมดแล้ว)
+// รายการไฟล์ที่ต้องการทำ Pre-cache (ตัด game-plant.js และ game-rpg.js ออกแล้ว)
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './manifest.json',
+    './ui-effects.js',
     './core.js',
+    './quest-shop.js',
+    './minigames-main.js',
     './game-vocab.js',
     './game-math.js',
     './game-td.js',
-    './game-plant.js',
-    './game-rpg.js',
+    './game-number-dungeon.js',
     './game-farm.js',
     './mario.png',
     './luigi.png',
@@ -27,7 +29,7 @@ self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            console.log('[Service Worker] Caching app shell & active minigames v4');
+            console.log('[Service Worker] Caching app shell & active minigames v5');
             return cache.addAll(ASSETS_TO_CACHE);
         }).catch((err) => {
             console.warn('[Service Worker] Pre-cache failed for some assets:', err);
@@ -50,7 +52,6 @@ self.addEventListener('activate', (event) => {
         }).then(() => {
             return self.clients.claim();
         }).then(() => {
-            // แจ้ง Client ทุกหน้าที่เปิดอยู่ให้ทราบว่ามีการอัปเดตเวอร์ชันใหม่
             return self.clients.matchAll().then((clients) => {
                 clients.forEach((client) => {
                     client.postMessage({ action: 'cacheUpdated', version: CACHE_NAME });
@@ -60,7 +61,7 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// 3. ดักจับการ Request ไฟล์ (Network First หรือ Stale-While-Revalidate)
+// 3. ดักจับการ Request ไฟล์ (Stale-While-Revalidate)
 self.addEventListener('fetch', (event) => {
     const requestUrl = new URL(event.request.url);
 
@@ -75,11 +76,10 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // กลยุทธ์ Stale-While-Revalidate: คืนแคชก่อนเพื่อความรวดเร็ว และอัปเดตไฟล์ใหม่จากเครือข่ายเบื้องหลัง
     event.respondWith(
         caches.open(CACHE_NAME).then(async (cache) => {
             const cachedResponse = await cache.match(event.request);
-            
+
             const fetchPromise = fetch(event.request).then((networkResponse) => {
                 if (networkResponse && networkResponse.status === 200) {
                     cache.put(event.request, networkResponse.clone());
@@ -98,4 +98,11 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('message', (event) => {
     if (event.data && event.data.action === 'skipWaiting') {
         self.skipWaiting();
-    } else if (event.data && event.data.action
+    } else if (event.data && event.data.action === 'clearCache') {
+        event.waitUntil(
+            caches.keys().then((cacheNames) =>
+                Promise.all(cacheNames.map((cache) => caches.delete(cache)))
+            )
+        );
+    }
+});

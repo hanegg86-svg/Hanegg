@@ -1,3 +1,8 @@
+
+function escapeAttrStr(str) {
+    return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
 // ==========================================
 // --- QUESTS, SHOP & NOTIFICATION SYSTEM ---
 // ==========================================
@@ -29,7 +34,7 @@ function createNewParentQuest() {
     const skillType = skillTypeEl ? skillTypeEl.value : 'none';
     const skillPoints = parseInt(skillPointsEl ? skillPointsEl.value || "0" : "0", 10);
 
-    if (!title || isNaN(stars) || stars <= 0) { alert("กรุณากรอกชื่อภารกิจและจำนวนดาวให้ถูกต้องครับ"); return; }
+    if (!title || isNaN(stars) || stars <= 0) { showKidAlert("กรุณากรอกชื่อภารกิจและจำนวนดาวให้ถูกต้องครับ"); return; }
 
     const assignees = [];
     if (assignPoon) assignees.push("พูน");
@@ -52,19 +57,19 @@ function createNewParentQuest() {
     document.getElementById("new-quest-title").value = "";
     document.getElementById("new-quest-stars").value = "";
     if (skillPointsEl) skillPointsEl.value = "";
-    alert(`สร้างภารกิจ "${title}" สำเร็จ!`);
+    showKidAlert(`สร้างภารกิจ "${title}" สำเร็จ!`);
 }
 
 function deleteParentQuest(id) {
     if (!isParentUser) {
-        alert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถลบภารกิจได้ครับ!");
+        showKidAlert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถลบภารกิจได้ครับ!");
         return;
     }
 
     const quest = parentQuestsList.find(q => q.id === id);
     if (!quest) return;
 
-    if (confirm(`คุณต้องการลบภารกิจ "${quest.title}" ใช่หรือไม่?`)) {
+    showKidConfirm(`คุณต้องการลบภารกิจ "${quest.title}" ใช่หรือไม่?`, () => {
         parentQuestsList = parentQuestsList.filter(q => q.id !== id);
         if (isFirebaseActive && dbRefNotify) {
             const { ref, remove } = window.firebaseModules;
@@ -80,20 +85,20 @@ function deleteParentQuest(id) {
         }
         notificationsList = notificationsList.filter(n => !(n.type === 'SUBMIT_QUEST' && n.details && (n.details.questId === quest.id || n.details.questTitle === quest.title)));
         saveParentQuestsToStorage();
-    }
+    });
 }
 
 // ฟังก์ชันสำหรับพ่อนะ/แม่พัด ใช้กดดึงเควสกลับ/ยกเลิกมอบหมายได้ทันทีโดยไม่ต้องเข้าหน้าต่างโมดอล
 function unassignParentQuestDirectly(id) {
     if (!isParentUser) {
-        alert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถพักภารกิจได้ครับ!");
+        showKidAlert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถพักภารกิจได้ครับ!");
         return;
     }
 
     const quest = parentQuestsList.find(q => q.id === id);
     if (!quest) return;
 
-    if (confirm(`คุณต้องการยกเลิกการมอบหมายภารกิจ "${quest.title}" ใช่หรือไม่?\n(เควสจะถูกพักไว้ในคลัง ไม่หายไป และเด็กๆ จะมองไม่เห็นภารกิจนี้)`)) {
+    showKidConfirm(`คุณต้องการยกเลิกการมอบหมายภารกิจ "${quest.title}" ใช่หรือไม่?\n(เควสจะถูกพักไว้ในคลัง ไม่หายไป และเด็กๆ จะมองไม่เห็นภารกิจนี้)`, () => {
         quest.assignees = [];
         quest.lastAssignedAt = Date.now();
 
@@ -112,8 +117,8 @@ function unassignParentQuestDirectly(id) {
         }
         notificationsList = notificationsList.filter(n => !(n.type === 'SUBMIT_QUEST' && n.details && (n.details.questId === quest.id || n.details.questTitle === quest.title)));
         saveParentQuestsToStorage();
-        alert(`พักภารกิจ "${quest.title}" เรียบร้อยแล้ว! ⏸️\n(เมื่อต้องการแจกใหม่ สามารถกดปุ่ม 🎯 Assign ได้ตลอดเวลา)`);
-    }
+        showKidAlert(`พักภารกิจ "${quest.title}" เรียบร้อยแล้ว! ⏸️\n(เมื่อต้องการแจกใหม่ สามารถกดปุ่ม 🎯 Assign ได้ตลอดเวลา)`);
+    });
 }
 
 function openAssignModal(questId) {
@@ -161,9 +166,9 @@ function saveQuestAssignment() {
     saveParentQuestsToStorage();
     closeAssignModal();
     if (newAssignees.length === 0) {
-        alert(`พักภารกิจ "${quest.title}" เรียบร้อยแล้ว (ภารกิจถูกถอนออกจากหน้าของลูกๆ) ⏸️`);
+        showKidAlert(`พักภารกิจ "${quest.title}" เรียบร้อยแล้ว (ภารกิจถูกถอนออกจากหน้าของลูกๆ) ⏸️`);
     } else {
-        alert(`แจกภารกิจ "${quest.title}" ให้เด็กๆ เรียบร้อยแล้ว! ✨`);
+        showKidAlert(`แจกภารกิจ "${quest.title}" ให้เด็กๆ เรียบร้อยแล้ว! ✨`);
     }
 }
 
@@ -229,7 +234,7 @@ function renderParentQuestsList() {
             if (existingNotify) {
                 actionButtonHtml = `<span class="bg-amber-100 text-amber-800 font-bold py-1.5 px-2.5 rounded-xl text-[11px] border border-amber-200">⏳ รอพ่อนะ/แม่พัด ตรวจ</span>`;
             } else {
-                actionButtonHtml = `<button onclick="submitParentQuestForCheck('${q.id}', '${q.title}', ${q.stars}, '${q.skillType || 'none'}', ${q.skillPoints || 0})" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold py-2 px-3 rounded-xl text-xs shadow-xs">กดส่งภารกิจ ✨</button>`;
+                actionButtonHtml = `<button onclick="submitParentQuestForCheck('${q.id}', '${escapeAttrStr(q.title)}', ${q.stars}, '${q.skillType || 'none'}', ${q.skillPoints || 0})" class="bg-emerald-500 hover:bg-emerald-600 border-2 border-emerald-700 shadow-[0_3px_0_0_#047857] active:translate-y-0.5 active:shadow-none text-white font-black py-2 px-3 rounded-xl text-xs transition font-kids">กดส่งภารกิจ ✨</button>`;
             }
         }
 
@@ -244,7 +249,7 @@ function renderParentQuestsList() {
             : `<span class="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full font-bold">⏸️ พักเควส (ยังไม่มอบหมาย)</span>`;
 
         return `
-            <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex justify-between items-center shadow-2xs">
+            <div class="bg-white p-3.5 rounded-2xl border-2 border-indigo-100 flex justify-between items-center shadow-[0_3px_0_0_rgba(199,210,254,0.65)] gap-2">
                 <div>
                     <div class="font-bold text-slate-800 text-xs mb-1 font-kids flex items-center flex-wrap">
                         ${q.title}
@@ -261,7 +266,7 @@ function renderParentQuestsList() {
 }
 
 function submitParentQuestForCheck(questId, questTitle, stars, skillType, skillPoints) {
-    if (confirm(`คุณได้ทำภารกิจ "${questTitle}" เรียบร้อยแล้ว และต้องการส่งให้ พ่อนะ / แม่พัด ตรวจใช่ไหมครับ?`)) {
+    showKidConfirm(`คุณได้ทำภารกิจ "${questTitle}" เรียบร้อยแล้ว และต้องการส่งให้ พ่อนะ / แม่พัด ตรวจใช่ไหมครับ?`, () => {
         sendInAppNotification('SUBMIT_QUEST', { 
             questId: questId,
             questTitle: questTitle, 
@@ -270,8 +275,8 @@ function submitParentQuestForCheck(questId, questTitle, stars, skillType, skillP
             skillPoints: skillPoints || 0
         });
         renderParentQuestsList();
-        alert(`ส่งภารกิจ "${questTitle}" ถึงพ่อนะและแม่พัดเพื่อตรวจเรียบร้อยแล้วครับ! ✨`);
-    }
+        showKidAlert(`ส่งภารกิจ "${questTitle}" ถึงพ่อนะและแม่พัดเพื่อตรวจเรียบร้อยแล้วครับ! ✨`);
+    });
 }
 
 function saveRewardsToStorage() {
@@ -291,7 +296,7 @@ function addNewRewardItem() {
     const currencySelect = document.getElementById("new-reward-currency");
     const currencyType = currencySelect ? currencySelect.value : "stars";
 
-    if (!name || isNaN(cost) || cost <= 0) { alert("กรุณากรอกชื่อรางวัลและจำนวนให้ถูกต้องครับ"); return; }
+    if (!name || isNaN(cost) || cost <= 0) { showKidAlert("กรุณากรอกชื่อรางวัลและจำนวนให้ถูกต้องครับ"); return; }
     
     rewardsList.push({ 
         id: Date.now().toString(), 
@@ -305,19 +310,19 @@ function addNewRewardItem() {
     document.getElementById("new-reward-name").value = "";
     if (document.getElementById("new-reward-cost")) document.getElementById("new-reward-cost").value = "";
     if (document.getElementById("new-reward-stars")) document.getElementById("new-reward-stars").value = "";
-    alert(`เพิ่มรางวัล "${name}" เรียบร้อยแล้ว!`);
+    showKidAlert(`เพิ่มรางวัล "${name}" เรียบร้อยแล้ว!`);
 }
 
 function deleteRewardItem(id) {
     if (!isParentUser) {
-        alert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถลบของรางวัลได้ครับ!");
+        showKidAlert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถลบของรางวัลได้ครับ!");
         return;
     }
 
-    if (confirm("คุณต้องการลบของรางวัลนี้ใช่หรือไม่?")) {
+    showKidConfirm("คุณต้องการลบของรางวัลนี้ใช่หรือไม่?", () => {
         rewardsList = rewardsList.filter(r => r.id !== id);
         saveRewardsToStorage();
-    }
+    });
 }
 
 function switchRewardTab(tab) {
@@ -350,13 +355,13 @@ function renderRewardsList() {
         const costVal = r.cost !== undefined ? r.cost : r.stars;
 
         return `
-        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex justify-between items-center shadow-2xs">
+        <div class="bg-white p-3.5 rounded-2xl border-2 border-indigo-100 flex justify-between items-center shadow-[0_3px_0_0_rgba(199,210,254,0.65)] gap-2">
             <div>
                 <div class="font-bold text-slate-800 text-xs font-kids">${r.name}</div>
                 <div class="text-[10px] text-amber-600 font-bold">ใช้ ${costVal} ${label} ${icon}</div>
             </div>
             <div class="flex items-center gap-1.5">
-                ${isParentUser ? `<button onclick="deleteRewardItem('${r.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 p-2 rounded-xl text-xs font-bold border border-rose-200">🗑️ ลบ</button>` : `<button onclick="requestReward('${r.name}', ${costVal}, '${cType}')" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold py-1.5 px-3 rounded-xl shadow-xs">กดส่งคำขอแลก ✨</button>`}
+                ${isParentUser ? `<button onclick="deleteRewardItem('${r.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 p-2 rounded-xl text-xs font-bold border border-rose-200">🗑️ ลบ</button>` : `<button onclick="requestReward('${escapeAttrStr(r.name)}', ${costVal}, '${cType}')" class="bg-indigo-600 hover:bg-indigo-700 border-2 border-indigo-800 shadow-[0_3px_0_0_#3730a3] active:translate-y-0.5 active:shadow-none text-white text-xs font-black py-1.5 px-3 rounded-xl transition font-kids">แลกรางวัล ✨</button>`}
             </div>
         </div>`;
     }).join('');
@@ -368,11 +373,11 @@ function requestReward(rewardName, costReq, currencyType = "stars") {
     const icon = currencyType === "trophies" ? "🏆" : "⭐";
 
     if (currentBalance < costReq) { 
-        alert(`${label}สะสมไม่พอครับ! ต้องการ ${costReq} ${label} (ตอนนี้มี ${currentBalance} ${label})`); 
+        showKidAlert(`${label}สะสมไม่พอครับ! ต้องการ ${costReq} ${label} (ตอนนี้มี ${currentBalance} ${label})`); 
         return; 
     }
     
-    if (confirm(`คุณต้องการใช้ ${costReq} ${label} ${icon} เพื่อส่งคำขอแลก "${rewardName}" ถึงพ่อนะ และ แม่พัด ใช่ไหมครับ?`)) {
+    showKidConfirm(`คุณต้องการใช้ ${costReq} ${label} ${icon} เพื่อส่งคำขอแลก "${rewardName}" ถึงพ่อนะ และ แม่พัด ใช่ไหมครับ?`, () => {
         if (currencyType === "trophies") {
             totalTrophies -= costReq;
             saveUserTrophies();
@@ -381,8 +386,8 @@ function requestReward(rewardName, costReq, currencyType = "stars") {
             saveUserStars();
         }
         sendInAppNotification('REQUEST_REWARD', { rewardName: rewardName, starsUsed: costReq, currencyType: currencyType });
-        alert(`ส่งคำขอแลก "${rewardName}" ถึงพ่อนะและแม่พัดแล้วครับ! รอคุณพ่อคุณแม่ออนุมัตินะครับ ✨`);
-    }
+        showKidAlert(`ส่งคำขอแลก "${rewardName}" ถึงพ่อนะและแม่พัดแล้วครับ! รอคุณพ่อคุณแม่ออนุมัตินะครับ ✨`);
+    });
 }
 
 function addRewardToUserInventory(userName, rewardName) {
@@ -402,7 +407,7 @@ function addRewardToUserInventory(userName, rewardName) {
 
 function deleteInventoryItemDirectly(ownerChild, invId) {
     if (!isParentUser) {
-        alert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถลบของรางวัลในกระเป๋าได้ครับ!");
+        showKidAlert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถลบของรางวัลในกระเป๋าได้ครับ!");
         return;
     }
 
@@ -410,7 +415,7 @@ function deleteInventoryItemDirectly(ownerChild, invId) {
     const actualOwner = ownerChild || (targetItem ? targetItem.owner : currentUser);
     if (!actualOwner) return;
 
-    if (confirm(`ลบของรางวัลนี้ออกจากกระเป๋าของน้อง ${actualOwner} ใช่ไหมครับ?`)) {
+    showKidConfirm(`ลบของรางวัลนี้ออกจากกระเป๋าของน้อง ${actualOwner} ใช่ไหมครับ?`, () => {
         const localIdToRemove = targetItem ? (targetItem.originalInvId || invId) : invId;
         const localKey = `user_inventory_${actualOwner}`;
         let currentInv = JSON.parse(localStorage.getItem(localKey) || "[]");
@@ -423,7 +428,7 @@ function deleteInventoryItemDirectly(ownerChild, invId) {
             const db = window.firebaseModules.getDatabase();
             remove(ref(db, `user_inventory/${actualOwner}/${invId}`));
         }
-    }
+    });
 }
 
 function useInventoryItem(ownerChild, invId) {
@@ -431,7 +436,7 @@ function useInventoryItem(ownerChild, invId) {
     const actualOwner = ownerChild || (targetItem ? targetItem.owner : currentUser);
     if (!actualOwner) return;
 
-    if (confirm("คุณใช้งานรางวัลนี้แล้วใช่ไหมครับ?")) {
+    showKidConfirm("คุณใช้งานรางวัลนี้แล้วใช่ไหมครับ?", () => {
         const localIdToRemove = targetItem ? (targetItem.originalInvId || invId) : invId;
         const localKey = `user_inventory_${actualOwner}`;
         let currentInv = JSON.parse(localStorage.getItem(localKey) || "[]");
@@ -444,7 +449,7 @@ function useInventoryItem(ownerChild, invId) {
             const db = window.firebaseModules.getDatabase();
             remove(ref(db, `user_inventory/${actualOwner}/${invId}`));
         }
-    }
+    });
 }
 
 function renderUserInventory() {
@@ -493,11 +498,11 @@ function sendInAppNotification(type, details) {
 
 function deleteNotification(notifyId) {
     if (!isParentUser) {
-        alert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถลบการแจ้งเตือนได้ครับ!");
+        showKidAlert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถลบการแจ้งเตือนได้ครับ!");
         return;
     }
 
-    if (confirm("ต้องการลบการแจ้งเตือนนี้ใช่หรือไม่?")) {
+    showKidConfirm("ต้องการลบการแจ้งเตือนนี้ใช่หรือไม่?", () => {
         const notifyItem = notificationsList.find(n => n.id === notifyId || (n.timestamp && n.timestamp.toString() === notifyId.toString()));
         const firebaseKey = notifyItem && notifyItem.id ? notifyItem.id : notifyId;
 
@@ -508,16 +513,16 @@ function deleteNotification(notifyId) {
             const db = window.firebaseModules.getDatabase();
             remove(ref(db, `kids_notifications/${firebaseKey}`));
         }
-    }
+    });
 }
 
 function clearAllNotifications() {
     if (!isParentUser) {
-        alert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถล้างประวัติการแจ้งเตือนได้ครับ!");
+        showKidAlert("เฉพาะ พ่อนะ หรือ แม่พัด เท่านั้นที่สามารถล้างประวัติการแจ้งเตือนได้ครับ!");
         return;
     }
 
-    if (confirm("คุณต้องการลบประวัติคำขอและการแจ้งเตือนทั้งหมดใช่หรือไม่?")) {
+    showKidConfirm("คุณต้องการลบประวัติคำขอและการแจ้งเตือนทั้งหมดใช่หรือไม่?", () => {
         notificationsList = [];
         renderNotifications();
         if (isFirebaseActive && dbRefNotify) {
@@ -525,7 +530,7 @@ function clearAllNotifications() {
             const db = window.firebaseModules.getDatabase();
             set(dbRefNotify, null);
         }
-    }
+    });
 }
 
 function autoCleanupOldNotifications() {
@@ -591,8 +596,8 @@ function renderNotifications() {
                 </div></div>
                 ${isParentUser && isPending ? `
                     <div class="flex gap-1.5 mt-1 border-t border-indigo-100 pt-2">
-                        <button onclick="approveReward('${itemKey}', '${n.user}', '${n.details.rewardName}', ${n.details.starsUsed}, true)" class="flex-1 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold py-1 rounded-xl text-[11px] shadow-2xs">✅ อนุมัติรางวัล</button>
-                        <button onclick="approveReward('${itemKey}', '${n.user}', '${n.details.rewardName}', ${n.details.starsUsed}, false)" class="bg-rose-50 text-rose-700 hover:bg-rose-100 active:scale-95 font-bold py-1 px-2.5 rounded-xl text-[11px] border border-rose-200">❌ ปฏิเสธ</button>
+                        <button onclick="approveReward('${itemKey}', '${n.user}', '${escapeAttrStr(n.details.rewardName)}', ${n.details.starsUsed}, true)" class="flex-1 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold py-1 rounded-xl text-[11px] shadow-2xs">✅ อนุมัติรางวัล</button>
+                        <button onclick="approveReward('${itemKey}', '${n.user}', '${escapeAttrStr(n.details.rewardName)}', ${n.details.starsUsed}, false)" class="bg-rose-50 text-rose-700 hover:bg-rose-100 active:scale-95 font-bold py-1 px-2.5 rounded-xl text-[11px] border border-rose-200">❌ ปฏิเสธ</button>
                     </div>` : `
                     <div class="flex justify-between items-center text-[10px] font-bold bg-white/80 p-1 rounded-lg ${n.status === 'approved' ? 'text-emerald-700' : n.status === 'rejected' ? 'text-rose-600' : 'text-indigo-800'}">
                         <span>Status: ${n.status === 'approved' ? '✅ อนุมัติและย้ายไปกระเป๋าแล้ว' : n.status === 'rejected' ? '❌ คำขอถูกปฏิเสธ (คืนแต้มเรียบร้อย)' : '⏳ รอพ่อนะ/แม่พัด อนุมัติ'}</span>${deleteBtnHtml}
@@ -688,9 +693,9 @@ function approveVocabReview(notifyId, userName, starsReward, expReward, isApprov
             }
         }
 
-        alert(`ตรวจผ่านแล้ว! เพิ่ม ⭐ ${starsReward} ดวง และ +${expReward} EXP ให้น้อง ${userName} เรียบร้อยครับ`);
+        if (window.AppSFX) window.AppSFX.playStar(); if (typeof launchConfetti === 'function') launchConfetti(1400); showKidAlert(`ตรวจผ่านแล้ว! เพิ่ม ⭐ ${starsReward} ดวง และ +${expReward} EXP ให้น้อง ${userName} เรียบร้อยครับ`, { type: 'success' });
     } else { 
-        alert(`ปฏิเสธคำขอท่องศัพท์เรียบร้อยแล้ว`); 
+        showKidAlert(`ปฏิเสธคำขอท่องศัพท์เรียบร้อยแล้ว`); 
     }
 
     if (isFirebaseActive && dbRefNotify && firebaseKey) {
@@ -750,9 +755,9 @@ function approveParentQuest(notifyId, userName, starsReward, skillType, skillPoi
             }
         }
 
-        alert(`ตรวจผ่านแล้ว! เพิ่ม ⭐ ${starsReward} ดาว และ +${starsReward * 100} EXP ให้น้อง ${userName} เรียบร้อยครับ`);
+        if (window.AppSFX) window.AppSFX.playStar(); if (typeof launchConfetti === 'function') launchConfetti(1400); showKidAlert(`ตรวจผ่านแล้ว! เพิ่ม ⭐ ${starsReward} ดาว และ +${starsReward * 100} EXP ให้น้อง ${userName} เรียบร้อยครับ`, { type: 'success' });
     } else { 
-        alert(`ปฏิเสธภารกิจเรียบร้อยแล้ว`); 
+        showKidAlert(`ปฏิเสธภารกิจเรียบร้อยแล้ว`); 
     }
 
     if (isFirebaseActive && dbRefNotify && firebaseKey) {
@@ -772,7 +777,7 @@ function approveReward(notifyId, userName, rewardName, starsUsed, isApproved) {
 
     if (isApproved) {
         addRewardToUserInventory(userName, rewardName);
-        alert(`อนุมัติรางวัล "${rewardName}" ให้น้อง ${userName} เรียบร้อยแล้ว! (ย้ายเข้ากระเป๋าของน้องแล้ว)`);
+        showKidAlert(`อนุมัติรางวัล "${rewardName}" ให้น้อง ${userName} เรียบร้อยแล้ว! (ย้ายเข้ากระเป๋าของน้องแล้ว)`);
     } else { 
         // คืนดาวหรือถ้วยทองให้เด็กหากผู้ปกครองกดปฏิเสธ
         const cType = (notifyItem && notifyItem.details && notifyItem.details.currencyType) ? notifyItem.details.currencyType : 'stars';
@@ -797,7 +802,7 @@ function approveReward(notifyId, userName, rewardName, starsUsed, isApproved) {
                 }
             }
         }
-        alert(`ปฏิเสธคำขอเรียบร้อยแล้ว และได้คืน ${starsUsed} ${cType === 'trophies' ? 'ถ้วยทอง' : 'ดาว'} ให้น้อง ${userName} แล้วครับ`);
+        showKidAlert(`ปฏิเสธคำขอเรียบร้อยแล้ว และได้คืน ${starsUsed} ${cType === 'trophies' ? 'ถ้วยทอง' : 'ดาว'} ให้น้อง ${userName} แล้วครับ`);
     }
 
     if (isFirebaseActive && dbRefNotify && firebaseKey) {
@@ -815,7 +820,7 @@ function adjustChildStars(isAdding) {
     const starCount = parseInt(document.getElementById("manage-star-count").value, 10);
     const reason = document.getElementById("manage-star-reason").value.trim() || (isAdding ? "รางวัลพิเศษ" : "ถูกหักดาว");
 
-    if (isNaN(starCount) || starCount <= 0) { alert("กรุณากรอกจำนวนดาวให้ถูกต้องครับ"); return; }
+    if (isNaN(starCount) || starCount <= 0) { showKidAlert("กรุณากรอกจำนวนดาวให้ถูกต้องครับ"); return; }
     const changeAmount = isAdding ? starCount : -starCount;
 
     if (isFirebaseActive) {
@@ -833,7 +838,7 @@ function adjustChildStars(isAdding) {
                     document.getElementById("score").innerText = totalStars; 
                 }
                 sendInAppNotification('MANUAL_STAR_ADJUST', { childName: targetChild, change: changeAmount, reason: reason });
-                alert(`${isAdding ? 'เพิ่ม' : 'ลด'}ดาวให้น้อง ${targetChild} จำนวน ${starCount} ดวง เรียบร้อยแล้ว! (ดาวคงเหลือ: ${newStars})`);
+                showKidAlert(`${isAdding ? 'เพิ่ม' : 'ลด'}ดาวให้น้อง ${targetChild} จำนวน ${starCount} ดวง เรียบร้อยแล้ว! (ดาวคงเหลือ: ${newStars})`);
             }
         }).catch((error) => {
             console.error("Star adjustment transaction failed:", error);
@@ -844,7 +849,7 @@ function adjustChildStars(isAdding) {
         localStorage.setItem(localKey, newStars.toString());
         if (targetChild === currentUser) { totalStars = newStars; document.getElementById("score").innerText = totalStars; }
         sendInAppNotification('MANUAL_STAR_ADJUST', { childName: targetChild, change: changeAmount, reason: reason });
-        alert(`${isAdding ? 'เพิ่ม' : 'ลด'}ดาวให้น้อง ${targetChild} จำนวน ${starCount} ดวง เรียบร้อยแล้ว! (ดาวคงเหลือ: ${newStars})`);
+        showKidAlert(`${isAdding ? 'เพิ่ม' : 'ลด'}ดาวให้น้อง ${targetChild} จำนวน ${starCount} ดวง เรียบร้อยแล้ว! (ดาวคงเหลือ: ${newStars})`);
     }
     document.getElementById("manage-star-count").value = "";
     document.getElementById("manage-star-reason").value = "";

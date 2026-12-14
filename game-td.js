@@ -446,7 +446,7 @@ function updateTDCoinsUI() {
 
 function buyTDFreeze() {
     const price = getShopPrice(100);
-    if (tdCoins < price) { alert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
+    if (tdCoins < price) { showKidAlert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
     tdCoins -= price;
     tdFreezeTimer = 300; 
     updateTDCoinsUI();
@@ -454,7 +454,7 @@ function buyTDFreeze() {
 
 function buyTDHeart() {
     const price = getShopPrice(200);
-    if (tdCoins < price) { alert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
+    if (tdCoins < price) { showKidAlert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
     tdCoins -= price;
     tdHp += 3;
     const hpEl = document.getElementById('td-hp'); if (hpEl) hpEl.innerText = tdHp;
@@ -463,7 +463,7 @@ function buyTDHeart() {
 
 function buyTDUltimate() {
     const price = getShopPrice(300);
-    if (tdCoins < price) { alert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
+    if (tdCoins < price) { showKidAlert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
     tdCoins -= price;
     tdUltimateCount += 1;
     updateTDUltUI();
@@ -471,23 +471,23 @@ function buyTDUltimate() {
 }
 
 function buyTDUpgradeTower() {
-    if (tdMultiShotUnlocked) { alert("อัปเกรดโจมตี 2 เป้าหมายระดับสูงสุดแล้ว!"); return; }
+    if (tdMultiShotUnlocked) { showKidAlert("อัปเกรดโจมตี 2 เป้าหมายระดับสูงสุดแล้ว!"); return; }
     const price = getShopPrice(400);
-    if (tdCoins < price) { alert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
+    if (tdCoins < price) { showKidAlert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
     tdCoins -= price;
     tdMultiShotUnlocked = true;
     updateTDCoinsUI();
-    alert("อัปเกรดสำเร็จ! การโจมตีธรรมดาจะโดน 2 เป้าหมายพร้อมกัน!");
+    showKidAlert("อัปเกรดสำเร็จ! การโจมตีธรรมดาจะโดน 2 เป้าหมายพร้อมกัน!");
 }
 
 function buyTDAutoTurret() {
-    if (tdAutoTurretUnlocked) { alert("ติดตั้งป้อมปืนกลอัตโนมัติแล้ว!"); return; }
+    if (tdAutoTurretUnlocked) { showKidAlert("ติดตั้งป้อมปืนกลอัตโนมัติแล้ว!"); return; }
     const price = getShopPrice(400);
-    if (tdCoins < price) { alert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
+    if (tdCoins < price) { showKidAlert(`เหรียญทองไม่พอ! (ต้องการ ${price} เหรียญ)`); return; }
     tdCoins -= price;
     tdAutoTurretUnlocked = true;
     updateTDCoinsUI();
-    alert("ติดตั้งสำเร็จ! ป้อมปืนกลจะช่วยยิงเป้าหมายที่ 2 ทุกๆ การตอบ 2 ครั้ง!");
+    showKidAlert("ติดตั้งสำเร็จ! ป้อมปืนกลจะช่วยยิงเป้าหมายที่ 2 ทุกๆ การตอบ 2 ครั้ง!");
 }
 
 function drawTDHero() {
@@ -582,7 +582,7 @@ function checkGameEndState() {
 
 function useTDUltimate() {
     if (tdUltimateCount <= 0) {
-        alert("พลังท่าไม้ตายหมดแล้ว!");
+        showKidAlert("พลังท่าไม้ตายหมดแล้ว!");
         return;
     }
 
@@ -689,6 +689,7 @@ function selectTDChoice(index) {
     tdTotalAnswersCount++;
 
     if (selectedValue === targetEnemy.answer) {
+        if (window.AppSFX) window.AppSFX.playCorrect();
         tdHero.slashAnim = Math.PI;
 
         createTDSlashWave(tdHero.x, tdHero.y, targetEnemy.x, targetEnemy.y);
@@ -736,6 +737,7 @@ function selectTDChoice(index) {
         checkGameEndState();
 
     } else {
+        if (window.AppSFX) window.AppSFX.playWrong();
         if (tdCurrentTarget) tdCurrentTarget.penaltyTimer = 35;
         tdShakeTimer = 15;
         tdWrongCount++;
@@ -842,6 +844,8 @@ function triggerTDCompletionModal(finalScore) {
         
         const modal = document.getElementById("completion-modal"); 
         if (modal) modal.classList.remove("hidden");
+        if (window.AppSFX) window.AppSFX.playFanfare();
+        if (typeof launchConfetti === "function") launchConfetti(2200);
     }
 }
 

@@ -111,11 +111,11 @@ function selectMathNumber(index) {
 
 function toggleBombMode() {
     if (mathBombQuota <= 0) {
-        alert("⚠️ หนูใช้สิทธิ์ตัวช่วยระเบิดครบ 2 ครั้งของรอบนี้แล้วครับ!");
+        showKidAlert("⚠️ หนูใช้สิทธิ์ตัวช่วยระเบิดครบ 2 ครั้งของรอบนี้แล้วครับ!");
         return;
     }
     if (mathCurrentNumbers.length <= 1) {
-        alert("⚠️ ไม่สามารถระเบิดได้แล้วครับ ต้องเหลือตัวเลขอย่างน้อย 1 ตัว!");
+        showKidAlert("⚠️ ไม่สามารถระเบิดได้แล้วครับ ต้องเหลือตัวเลขอย่างน้อย 1 ตัว!");
         return;
     }
     isBombActive = !isBombActive;
@@ -133,13 +133,13 @@ function useBombOnNumber(index) {
     resetMathSelection();
     renderMathBoard();
     
-    alert(`💥 ระเบิดตัวเลข ${removedNum} เรียบร้อย! (เหลือระเบิดอีก ${mathBombQuota} ครั้ง)`);
+    showKidAlert(`💥 ระเบิดตัวเลข ${removedNum} เรียบร้อย! (เหลือระเบิดอีก ${mathBombQuota} ครั้ง)`);
     checkMathWinCondition();
 }
 
 function selectMathOperator(op) {
     if (isBombActive) isBombActive = false;
-    if (mathSelectedNum1Idx === null) { alert("กรุณาแตะเลือกตัวเลขแรกก่อนครับ!"); return; }
+    if (mathSelectedNum1Idx === null) { showKidAlert("กรุณาแตะเลือกตัวเลขแรกก่อนครับ!"); return; }
     mathSelectedOp = op; renderMathBoard();
 }
 
@@ -160,13 +160,13 @@ function updateMathFormulaDisplay() {
 
 function executeMathCombination() {
     if (typeof isParentUser !== 'undefined' && !isParentUser && typeof isDailyLimitEnabled !== 'undefined' && isDailyLimitEnabled && typeof todayPlayedRounds !== 'undefined' && typeof dailyLimitRounds !== 'undefined' && todayPlayedRounds >= dailyLimitRounds) {
-        alert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
+        showKidAlert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
         return;
     }
-    if (mathSelectedNum1Idx === null || mathSelectedOp === null || mathSelectedNum2Idx === null) { alert("กรุณาเลือก [ตัวเลขที่ 1] [เครื่องหมาย] และ [ตัวเลขที่ 2] ให้ครบก่อนผสมครับ!"); return; }
+    if (mathSelectedNum1Idx === null || mathSelectedOp === null || mathSelectedNum2Idx === null) { showKidAlert("กรุณาเลือก [ตัวเลขที่ 1] [เครื่องหมาย] และ [ตัวเลขที่ 2] ให้ครบก่อนผสมครับ!"); return; }
 
     let n1 = mathCurrentNumbers[mathSelectedNum1Idx], n2 = mathCurrentNumbers[mathSelectedNum2Idx], result = 0;
-    if (mathSelectedOp === '+') result = n1 + n2; else if (mathSelectedOp === '-') result = Math.abs(n1 - n2); else if (mathSelectedOp === '×') result = n1 * n2; else if (mathSelectedOp === '÷') { if (n2 === 0 || n1 % n2 !== 0) { alert("หารไม่ลงตัวหรือไม่สามารถหารด้วย 0 ได้ครับ!"); return; } result = n1 / n2; }
+    if (mathSelectedOp === '+') result = n1 + n2; else if (mathSelectedOp === '-') result = Math.abs(n1 - n2); else if (mathSelectedOp === '×') result = n1 * n2; else if (mathSelectedOp === '÷') { if (n2 === 0 || n1 % n2 !== 0) { showKidAlert("หารไม่ลงตัวหรือไม่สามารถหารด้วย 0 ได้ครับ!"); return; } result = n1 / n2; }
 
     let firstIdx = Math.max(mathSelectedNum1Idx, mathSelectedNum2Idx), secondIdx = Math.min(mathSelectedNum1Idx, mathSelectedNum2Idx);
     mathCurrentNumbers.splice(firstIdx, 1); mathCurrentNumbers.splice(secondIdx, 1); mathCurrentNumbers.push(result);
@@ -177,16 +177,16 @@ function checkMathWinCondition() {
     if (mathCurrentNumbers.includes(mathTargetNumber)) {
         if (mathCurrentNumbers.length === 1) {
             setTimeout(() => {
-                alert("🎉 ถูกต้องแล้วเก่งมากครับ! ใช้ตัวเลขครบทุกตัวและผสมได้เป้าหมายพอดี!");
+                showKidAlert("🎉 ถูกต้องแล้วเก่งมากครับ! ใช้ตัวเลขครบทุกตัวและผสมได้เป้าหมายพอดี!");
                 if (mathQuestionIndex >= 5) triggerMathCompletionModal(); else { mathQuestionIndex++; generateMathPuzzle(); }
             }, 150);
-        } else { setTimeout(() => { alert(`💡 ได้ผลลัพธ์เท่ากับ ${mathTargetNumber} แล้วก็จริง... แต่ยังเหลือตัวเลขอีก ${mathCurrentNumbers.length - 1} ตัว!\n\nกติกาบังคับให้ต้องใช้ตัวเลข "ครบทุกตัว" ถึงจะผ่านนะครับ ลองผสมต่อดูนะ!`); }, 100); }
+        } else { setTimeout(() => { showKidAlert(`💡 ได้ผลลัพธ์เท่ากับ ${mathTargetNumber} แล้วก็จริง... แต่ยังเหลือตัวเลขอีก ${mathCurrentNumbers.length - 1} ตัว!\n\nกติกาบังคับให้ต้องใช้ตัวเลข "ครบทุกตัว" ถึงจะผ่านนะครับ ลองผสมต่อดูนะ!`); }, 100); }
     }
 }
 
 function resetMathSelection() { mathSelectedNum1Idx = null; mathSelectedOp = null; mathSelectedNum2Idx = null; }
 function resetCurrentMathQuestion() { isBombActive = false; mathCurrentNumbers = [...mathInitialNumbers]; resetMathSelection(); renderMathBoard(); }
-function skipMathQuestion() { if (confirm("ต้องการข้ามข้อนี้ใช่หรือไม่?")) generateMathPuzzle(); }
+function skipMathQuestion() { showKidConfirm("ต้องการข้ามข้อนี้ใช่หรือไม่?", () => { generateMathPuzzle(); }); }
 
 function triggerMathCompletionModal() {
     if (typeof totalGoldTrophies !== 'undefined') totalGoldTrophies += 1; else if (typeof totalTrophies !== 'undefined') totalTrophies += 1;
@@ -203,6 +203,8 @@ function triggerMathCompletionModal() {
     document.getElementById("summary-saved-badge").className = "bg-emerald-50 text-emerald-800 text-xs font-bold p-2.5 rounded-xl border border-emerald-200";
     document.getElementById("completion-subtitle").innerText = `🎉 เล่นเกมคิดเลขผสมคำตอบถูกครบ 5 ข้อแล้ว!`;
     document.getElementById("completion-modal").classList.remove("hidden");
+    if (window.AppSFX) window.AppSFX.playFanfare();
+    if (typeof launchConfetti === "function") launchConfetti(2200);
     if (typeof sendInAppNotification === 'function') {
         sendInAppNotification('COMPLETED_MATH', { diff: mathDifficulty, score: 5 });
     }

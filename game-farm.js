@@ -358,15 +358,15 @@ function exchangeFarmGoldToStar() {
         farmState.dailyExchange = { date: todayStr, count: 0 };
     }
     if (farmState.dailyExchange.count >= 3) {
-        alert('คุณแลกดาวครบโควต้าประจำวันแล้ว (3 ดาว/วัน) พรุ่งนี้ค่อยมาแลกใหม่นะ!');
+        showKidAlert('คุณแลกดาวครบโควต้าประจำวันแล้ว (3 ดาว/วัน) พรุ่งนี้ค่อยมาแลกใหม่นะ!');
         return;
     }
     if (farmState.gold < 80000) {
-        alert('ต้องการทองในฟาร์ม 80,000 เหรียญ เพื่อแลก 1 ดาว!');
+        showKidAlert('ต้องการทองในฟาร์ม 80,000 เหรียญ เพื่อแลก 1 ดาว!');
         return;
     }
     const currentUsed = farmState.dailyExchange.count;
-    if (confirm(`ใช้ 80,000 ทอง เพื่อแลกรับ 1 ดาว (+100 EXP) เข้าบัญชีหลักหรือไม่?\n(แลกแล้ว ${currentUsed}/3 ครั้งวันนี้)`)) {
+    showKidConfirm(`ใช้ 80,000 ทอง เพื่อแลกรับ 1 ดาว (+100 EXP) เข้าบัญชีหลักหรือไม่?\n(แลกแล้ว ${currentUsed}/3 ครั้งวันนี้)`, () => {
         farmState.gold -= 80000;
         farmState.dailyExchange.count += 1;
         updateFarmGoldDisplay();
@@ -385,9 +385,10 @@ function exchangeFarmGoldToStar() {
             });
         }
         farmSound.playHarvest();
-        alert(`แลกรับ 1 ดาวสำเร็จ! (+100 EXP สะสมแล้ว : ${farmState.dailyExchange.count}/3 ครั้ง)`);
+        if (typeof launchConfetti === 'function') launchConfetti(2000);
+        showKidAlert(`แลกรับ 1 ดาวสำเร็จ! (+100 EXP สะสมแล้ว : ${farmState.dailyExchange.count}/3 ครั้ง)`);
         renderFarmInventoryUI();
-    }
+    });
 }
 
 // ========================================================
@@ -406,11 +407,11 @@ function closeFarmSpeedModal() {
 function buyFarmSpeedBoost(multiplier, cost, durationMin = 5) {
     if (farmState.gold < cost) {
         showFarmToast(`ทองไม่พอ ต้องการ ${cost} ทอง`, 'error');
-        alert(`ต้องการทองอย่างน้อย ${cost.toLocaleString()} เหรียญ`);
+        showKidAlert(`ต้องการทองอย่างน้อย ${cost.toLocaleString()} เหรียญ`);
         return;
     }
     const durationSec = durationMin * 60;
-    if (confirm(`ใช้ ${cost.toLocaleString()} ทอง เพื่อซื้อบูสต์เร่งความเร็ว ${multiplier}x เป็นเวลา ${durationMin} นาทีหรือไม่?`)) {
+    showKidConfirm(`ใช้ ${cost.toLocaleString()} ทอง เพื่อซื้อบูสต์เร่งความเร็ว ${multiplier}x เป็นเวลา ${durationMin} นาทีหรือไม่?`, () => {
         farmState.gold -= cost;
         farmState.speedMultiplier = multiplier;
         farmState.speedBoostUntil = Date.now() + (durationSec * 1000);
@@ -420,7 +421,7 @@ function buyFarmSpeedBoost(multiplier, cost, durationMin = 5) {
         triggerFarmAutoSave();
         closeFarmSpeedModal();
         showFarmToast(`เปิดใช้งานความเร็ว ${multiplier}x (${durationMin} นาที)!`, 'success');
-    }
+    });
 }
 
 function updateFarmSpeedButtonUI() {

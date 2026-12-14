@@ -16,7 +16,8 @@ let vocabSortMode = 'newest'; // 'newest' | 'oldest' | 'random'
 
 // --- 5 WORDS PER PAGE STATE ---
 let vocabCurrentPage = 0;
-let revealedCardIndices = {}; // บันทึกว่าคำไหนถูกแตะเพื่อเปิดคำแปลบ้าง
+let revealedCardIndices = {}; studiedCardIndices = {}; // บันทึกว่าคำไหนถูกแตะเพื่อเปิดคำแปลบ้าง
+let studiedCardIndices = {}; // บันทึกว่าคำไหนถูกกดเรียน/ฟังเสียงแล้ว
 
 // --- BULK PHOTO HUNT / HANDWRITING CHECKER STATE ---
 let currentBulkSet = 1; // 1 | 2 (เซตที่ 1 หรือ เซตที่ 2)
@@ -109,7 +110,7 @@ function changeParentViewFilter(val) {
     parentViewFilter = val;
     filterVocabForUser();
     vocabCurrentPage = 0;
-    revealedCardIndices = {};
+    revealedCardIndices = {}; studiedCardIndices = {};
     updateCard();
     if (vocabSubMode === 'photo') setupBulkPhotoSheet();
     if (vocabSubMode === 'match') startMatchingGame();
@@ -119,7 +120,7 @@ function changeVocabSortMode(val) {
     vocabSortMode = val;
     filterVocabForUser();
     vocabCurrentPage = 0;
-    revealedCardIndices = {};
+    revealedCardIndices = {}; studiedCardIndices = {};
     updateCard();
     if (vocabSubMode === 'photo') setupBulkPhotoSheet();
     if (vocabSubMode === 'match') startMatchingGame();
@@ -214,9 +215,24 @@ function updateCard() {
 
     if (!container) return;
 
+    const studiedInPage = pageItems.filter((_, idx) => !!studiedCardIndices[startIndex + idx]).length;
+    const progBar = document.getElementById("vocab-study-progress-bar");
+    const progText = document.getElementById("vocab-study-progress-text");
+    const completeBtn = document.getElementById("btn-vocab-complete-page");
+    if (progBar) progBar.style.width = `${pageItems.length ? Math.round((studiedInPage / pageItems.length) * 100) : 0}%`;
+    if (progText) progText.innerText = `${studiedInPage}/${pageItems.length} คำ`;
+    if (completeBtn) {
+        if (pageItems.length > 0 && studiedInPage >= pageItems.length) {
+            completeBtn.classList.add("animate-bounce", "ring-4", "ring-emerald-200");
+        } else {
+            completeBtn.classList.remove("animate-bounce", "ring-4", "ring-emerald-200");
+        }
+    }
+
     container.innerHTML = pageItems.map((item, idx) => {
         const globalIndex = startIndex + idx;
         const isRevealed = !!revealedCardIndices[globalIndex];
+        const isStudied = !!studiedCardIndices[globalIndex];
 
         let visualHtml = item.image 
             ? `<img src="${item.image}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-2xs">`
@@ -251,7 +267,7 @@ function updateCard() {
         }
 
         return `
-            <div onclick="toggleVocabWordReveal(${globalIndex})" class="bg-white border-2 ${isRevealed ? 'border-indigo-300 bg-indigo-50/20 shadow-sm' : 'border-slate-200 hover:border-indigo-200 shadow-2xs'} rounded-2xl p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition active:scale-[0.99]">
+            <div onclick="toggleVocabWordReveal(${globalIndex})" class="bg-white border-2 ${isStudied ? 'border-emerald-400 bg-emerald-50/40 shadow-[0_3px_0_0_#6ee7b7]' : (isRevealed ? 'border-indigo-300 bg-indigo-50/30 shadow-[0_3px_0_0_#c7d2fe]' : 'border-slate-200 hover:border-indigo-300 shadow-[0_3px_0_0_#cbd5e1]')} rounded-2xl p-3 flex items-center justify-between gap-2.5 cursor-pointer transition active:translate-y-0.5 active:shadow-none">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <div class="flex items-center justify-center shrink-0">
                         ${visualHtml}
@@ -259,7 +275,7 @@ function updateCard() {
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="text-base font-black text-indigo-950 font-kids tracking-wide">${mainWord}</span>
-                            ${assigneeBadge}
+                            ${assigneeBadge}${isStudied ? `<span class="text-[9px] bg-emerald-500 text-white px-2 py-0.5 rounded-full font-black">✅ เรียนแล้ว</span>` : ''}
                         </div>
                         <div class="mt-0.5">
                             ${isRevealed ? `
@@ -309,6 +325,8 @@ function nextVocabPage() {
 
 function toggleVocabWordReveal(globalIndex) {
     revealedCardIndices[globalIndex] = !revealedCardIndices[globalIndex];
+    studiedCardIndices[globalIndex] = true;
+    if (window.AppSFX) window.AppSFX.playClick();
     updateCard();
 }
 
@@ -326,6 +344,8 @@ function toggleAllVocabReveal() {
 
 function speakVocabWord(globalIndex) {
     if (!filteredVocabList || !filteredVocabList[globalIndex]) return;
+    studiedCardIndices[globalIndex] = true;
+    updateCard();
     const item = filteredVocabList[globalIndex];
     let rawText = subjectMode === 'EN' ? item.en : item.th;
     let lang = subjectMode === 'EN' ? 'en-US' : 'th-TH';
@@ -376,12 +396,12 @@ function completePageVocab() {
     }
 
     if (typeof isParentUser !== 'undefined' && !isParentUser && typeof isDailyLimitEnabled !== 'undefined' && isDailyLimitEnabled && typeof todayPlayedRounds !== 'undefined' && typeof dailyLimitRounds !== 'undefined' && todayPlayedRounds >= dailyLimitRounds) {
-        alert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
+        showKidAlert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
         return;
     }
 
     const pageNum = vocabCurrentPage + 1;
-    if (confirm(`น้อง${currentUser || 'เด็กๆ'} ท่องคำศัพท์ครบ 5 คำในหน้า ${pageNum} แล้ว และต้องการส่งขออนุมัติรับดาว ⭐ 1 ดวง ใช่ไหมครับ?`)) {
+    showKidConfirm(`น้อง${currentUser || 'เด็กๆ'} ท่องคำศัพท์ครบ 5 คำในหน้า ${pageNum} แล้ว และต้องการส่งขออนุมัติรับดาว ⭐ 1 ดวง ใช่ไหมครับ?`, () => {
         if (typeof sendInAppNotification === 'function') {
             sendInAppNotification('SUBMIT_VOCAB_REVIEW', { 
                 page: pageNum, 
@@ -421,7 +441,7 @@ function completePageVocab() {
 
         const compModal = document.getElementById("completion-modal");
         if (compModal) compModal.classList.remove("hidden");
-    }
+    });
 }
 
 function editVocabItem(globalIndex) {
@@ -458,14 +478,14 @@ function deleteVocabItem(globalIndex) {
     const rawIndex = rawVocabList.findIndex(x => x === item || (x.en === item.en && x.th === item.th));
     if (rawIndex === -1) return;
 
-    if (confirm(`คุณต้องการลบคำศัพท์ "${item.en}" (${item.th}) ใช่หรือไม่?`)) {
+    showKidConfirm(`คุณต้องการลบคำศัพท์ "${item.en}" (${item.th}) ใช่หรือไม่?`, () => {
         rawVocabList.splice(rawIndex, 1);
         saveToStorage(); 
         filterVocabForUser();
         updateCard();
         if (vocabSubMode === 'photo') setupBulkPhotoSheet();
         if (vocabSubMode === 'match') startMatchingGame();
-    }
+    });
 }
 
 // ฟังก์ชันจำลองสำหรับความเข้ากันได้ย้อนหลัง (Backward Compatibility)
@@ -642,7 +662,7 @@ function renderCustomSetPicker() {
 
         return `
             <label class="flex items-center gap-2.5 p-2 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition">
-                <input type="checkbox" onchange="toggleCustomSetWord('${itemKey}')" ${isChecked ? 'checked' : ''} class="w-4 h-4 text-indigo-600 rounded">
+                <input type="checkbox" onchange="toggleCustomSetWord('${String(itemKey).replace(/'/g, "\\'")}')" ${isChecked ? 'checked' : ''} class="w-4 h-4 text-indigo-600 rounded">
                 ${visualHtml}
                 <div class="flex-1 min-w-0">
                     <span class="font-bold text-xs text-indigo-900">${item.en}</span>
@@ -661,7 +681,7 @@ function toggleCustomSetWord(wordKey) {
         targetList.splice(index, 1);
     } else {
         if (targetList.length >= 5) {
-            alert("สามารถเลือกจัดคำศัพท์ได้สูงสุดเซตละ 5 คำเท่านั้นครับ!");
+            showKidAlert("สามารถเลือกจัดคำศัพท์ได้สูงสุดเซตละ 5 คำเท่านั้นครับ!");
             renderCustomSetPicker();
             return;
         }
@@ -687,7 +707,7 @@ function saveCustomSets() {
 
     saveParentCustomSets();
     const modeLabel = subjectMode === 'EN' ? 'ภาษาอังกฤษ' : 'ภาษาไทย';
-    alert(`🎉 บันทึกการจัดเซตคำศัพท์ ${modeLabel} สำหรับ น้อง${editingCustomSetChild} เรียบร้อยแล้วครับ!`);
+    showKidAlert(`🎉 บันทึกการจัดเซตคำศัพท์ ${modeLabel} สำหรับ น้อง${editingCustomSetChild} เรียบร้อยแล้วครับ!`);
     closeCustomSetModal();
     setupBulkPhotoSheet();
 }
@@ -738,7 +758,7 @@ async function startVocabCamera() {
         video.srcObject = vocabMediaStream;
     } catch (err) {
         console.error("Camera access error:", err);
-        alert("ไม่สามารถเปิดกล้องได้ กรุณายินยอมให้เข้าถึงกล้องถ่ายรูปครับ");
+        showKidAlert("ไม่สามารถเปิดกล้องได้ กรุณายินยอมให้เข้าถึงกล้องถ่ายรูปครับ");
     }
 }
 
@@ -802,15 +822,15 @@ function retakeVocabPhoto() {
 
 async function verifyPhotoWithGeminiAI() {
     if (!bulkPhotoVocabItems || bulkPhotoVocabItems.length === 0) return;
-    if (!capturedPhotoBase64) { alert("กรุณาถ่ายรูปกระดาษคำตอบก่อนครับ!"); return; }
+    if (!capturedPhotoBase64) { showKidAlert("กรุณาถ่ายรูปกระดาษคำตอบก่อนครับ!"); return; }
 
     if (typeof isParentUser !== 'undefined' && !isParentUser && typeof isDailyLimitEnabled !== 'undefined' && isDailyLimitEnabled && typeof todayPlayedRounds !== 'undefined' && typeof dailyLimitRounds !== 'undefined' && todayPlayedRounds >= dailyLimitRounds) {
-        alert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
+        showKidAlert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
         return;
     }
 
     const apiKey = localStorage.getItem("gemini_api_key");
-    if (!apiKey) { alert("กรุณาแจ้งพ่อนะหรือแม่พัดให้ช่วยตั้งค่า Gemini API Key ก่อนครับ"); return; }
+    if (!apiKey) { showKidAlert("กรุณาแจ้งพ่อนะหรือแม่พัดให้ช่วยตั้งค่า Gemini API Key ก่อนครับ"); return; }
 
     const loadingBox = document.getElementById("photo-ai-loading");
     const btnAnalyze = document.getElementById("btn-analyze-photo");
@@ -865,13 +885,13 @@ ${targetWordsPromptList}
         renderBulkChecklistResults(evalResult);
 
         if (evalResult.totalCorrect >= bulkPhotoVocabItems.length) {
-            alert(`🎉 เก่งมากเลยครับ! สะกดถูกครบทั้งหมด ${evalResult.totalCorrect}/${bulkPhotoVocabItems.length} ข้อ!`);
+            showKidAlert(`🎉 เก่งมากเลยครับ! สะกดถูกครบทั้งหมด ${evalResult.totalCorrect}/${bulkPhotoVocabItems.length} ข้อ!`);
             triggerPhotoHuntCompletionModal();
         } else {
-            alert(`📝 ผลการตรวจ: สะกดถูก ${evalResult.totalCorrect}/${bulkPhotoVocabItems.length} ข้อครับ!\nลองดูข้อที่ผิดในตาราง แล้วแก้ไขคำบนกระดาษเพื่อถ่ายส่งตรวจอีกครั้งนะ`);
+            showKidAlert(`📝 ผลการตรวจ: สะกดถูก ${evalResult.totalCorrect}/${bulkPhotoVocabItems.length} ข้อครับ!\nลองดูข้อที่ผิดในตาราง แล้วแก้ไขคำบนกระดาษเพื่อถ่ายส่งตรวจอีกครั้งนะ`);
         }
     } catch (error) {
-        alert("เกิดข้อผิดพลาดในการตรวจสอบกระดาษคำตอบ: " + (error.message || "กรุณาลองใหม่อีกครั้ง"));
+        showKidAlert("เกิดข้อผิดพลาดในการตรวจสอบกระดาษคำตอบ: " + (error.message || "กรุณาลองใหม่อีกครั้ง"));
     } finally {
         if (loadingBox) loadingBox.classList.add("hidden");
         if (btnAnalyze) btnAnalyze.disabled = false;
@@ -919,6 +939,8 @@ function triggerPhotoHuntCompletionModal() {
     document.getElementById("summary-saved-badge").className = "bg-emerald-50 text-emerald-800 text-xs font-bold p-2.5 rounded-xl border border-emerald-200";
     document.getElementById("completion-subtitle").innerText = `🎉 น้อง${currentUser || 'เด็กๆ'} สุดยอดมาก เขียนสะกดคำถูกต้องครบ 5 ข้อ!`;
     document.getElementById("completion-modal").classList.remove("hidden");
+    if (window.AppSFX) window.AppSFX.playFanfare();
+    if (typeof launchConfetti === "function") launchConfetti(2200);
 
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -995,7 +1017,7 @@ function handleMatchCardClick(cardId) {
     if (isProcessingMatch) return;
 
     if (typeof isParentUser !== 'undefined' && !isParentUser && typeof isDailyLimitEnabled !== 'undefined' && isDailyLimitEnabled && typeof todayPlayedRounds !== 'undefined' && typeof dailyLimitRounds !== 'undefined' && todayPlayedRounds >= dailyLimitRounds) {
-        alert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
+        showKidAlert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
         return;
     }
 
@@ -1026,6 +1048,7 @@ function handleMatchCardClick(cardId) {
 
         if (card1.pairId === card2.pairId && card1.type !== card2.type) {
             matchedPairsCount++;
+            if (window.AppSFX) window.AppSFX.playCorrect();
             updateMatchProgress();
 
             setTimeout(() => {
@@ -1043,6 +1066,7 @@ function handleMatchCardClick(cardId) {
             }, 300);
 
         } else {
+            if (window.AppSFX) window.AppSFX.playWrong();
             setTimeout(() => {
                 const btn1 = document.getElementById(`match-btn-${card1.id}`);
                 const btn2 = document.getElementById(`match-btn-${card2.id}`);
@@ -1078,6 +1102,8 @@ function triggerCompletionModal() {
     document.getElementById("summary-saved-badge").className = "bg-emerald-50 text-emerald-800 text-xs font-bold p-2.5 rounded-xl border border-emerald-200";
     document.getElementById("completion-subtitle").innerText = `🎉 น้อง${currentUser || 'เด็กๆ'} เก่งมาก เล่นสำเร็จแล้ว!`;
     document.getElementById("completion-modal").classList.remove("hidden");
+    if (window.AppSFX) window.AppSFX.playFanfare();
+    if (typeof launchConfetti === "function") launchConfetti(2200);
 
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -1155,14 +1181,14 @@ async function askGeminiAI() {
     const enInput = document.getElementById("input-en").value.trim();
     const thInput = document.getElementById("input-th").value.trim();
     const apiKey = localStorage.getItem("gemini_api_key");
-    if (!apiKey) { alert("กรุณาแจ้งพ่อนะหรือแม่พัดให้ช่วยตั้งค่า Gemini API Key ก่อนครับ"); return; }
+    if (!apiKey) { showKidAlert("กรุณาแจ้งพ่อนะหรือแม่พัดให้ช่วยตั้งค่า Gemini API Key ก่อนครับ"); return; }
 
     let prompt = "";
     if (subjectMode === 'EN') {
-        if (!enInput) { alert("กรุณาใส่คำศัพท์ภาษาอังกฤษก่อนครับ"); return; }
+        if (!enInput) { showKidAlert("กรุณาใส่คำศัพท์ภาษาอังกฤษก่อนครับ"); return; }
         prompt = `แปลคำศัพท์ภาษาอังกฤษสำหรับเด็ก คำว่า "${enInput}" เป็นภาษาไทย และขอ "คำอ่านทับศัพท์เสียงอ่านภาษาอังกฤษเป็นภาษาไทย" ตอบกลับเป็น JSON รูปแบบนี้เท่านั้น: {"th": "คำแปลไทย", "phonetic": "คำอ่านทับศัพท์ไทย"}`;
     } else {
-        if (!thInput) { alert("กรุณาใส่คำศัพท์ภาษาไทยก่อนครับ"); return; }
+        if (!thInput) { showKidAlert("กรุณาใส่คำศัพท์ภาษาไทยก่อนครับ"); return; }
         prompt = `แปลคำศัพท์ภาษาไทยสำหรับเด็ก คำว่า "${thInput}" เป็นภาษาอังกฤษ และขอ "คำอ่านภาษาไทยแบบเว้นวรรคให้อ่านง่ายสำหรับเด็ก" ตอบกลับเป็น JSON รูปแบบนี้เท่านั้น: {"en": "English Word", "phonetic": "คำ-อ่าน-ไทย"}`;
     }
 
@@ -1191,7 +1217,7 @@ async function askGeminiAI() {
             if (result.phonetic) document.getElementById("input-phonetic").value = result.phonetic;
         }
     } catch (error) { 
-        alert("เกิดข้อผิดพลาดในการเชื่อมต่อ AI: " + (error.message || "กรุณาตรวจสอบ API Key")); 
+        showKidAlert("เกิดข้อผิดพลาดในการเชื่อมต่อ AI: " + (error.message || "กรุณาตรวจสอบ API Key")); 
     } finally { 
         btn.disabled = false; 
         btn.innerHTML = `<i data-lucide="sparkles" class="w-3 h-3"></i> แปล Gemini ✨`; 
@@ -1202,13 +1228,13 @@ async function askGeminiAI() {
 
 function openGeminiForImage() {
     const targetWord = document.getElementById("input-en").value.trim() || document.getElementById("input-th").value.trim();
-    if (!targetWord) { alert("กรุณาพิมพ์คำศัพท์ก่อนครับ"); return; }
+    if (!targetWord) { showKidAlert("กรุณาพิมพ์คำศัพท์ก่อนครับ"); return; }
     
     const imagePrompt = `A cute vibrant 3D digital illustration in iconic Super Mario World style for kids, featuring "${targetWord}". Bright saturated colors, cheerful Nintendo game art aesthetic, Mushroom Kingdom background elements, clear isolated focus on the main subject. **CRITICAL REQUIREMENT: NO TEXT, NO LETTERS, NO WORDS IN THE IMAGE AT ALL.**`;
     
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(imagePrompt).then(() => {
-            alert(`ก๊อปปี้คำสั่งเจนรูป (ธีม Mario 🍄) เรียบร้อย!\n\nกำลังเปิด Gemini... เมื่อถึงหน้าเว็บ ให้กด "วาง (Paste)" เพื่อเจนรูปได้เลยครับ`);
+            showKidAlert(`ก๊อปปี้คำสั่งเจนรูป (ธีม Mario 🍄) เรียบร้อย!\n\nกำลังเปิด Gemini... เมื่อถึงหน้าเว็บ ให้กด "วาง (Paste)" เพื่อเจนรูปได้เลยครับ`);
             window.open("https://gemini.google.com/app", "_blank");
         }).catch(() => { window.open("https://gemini.google.com/app", "_blank"); });
     } else { 
@@ -1263,7 +1289,7 @@ function handleOcrImageSelect(event) {
 
 async function scanImageWithGemini() {
     const apiKey = localStorage.getItem("gemini_api_key");
-    if (!apiKey) { alert("กรุณาตั้งค่า Gemini API Key ก่อนครับ"); return; }
+    if (!apiKey) { showKidAlert("กรุณาตั้งค่า Gemini API Key ก่อนครับ"); return; }
     if (!tempOcrBase64) return;
 
     const btn = document.getElementById("ocr-scan-btn");
@@ -1310,7 +1336,7 @@ async function scanImageWithGemini() {
         document.getElementById("ocr-result-section").classList.remove("hidden");
 
     } catch (error) {
-        alert("เกิดข้อผิดพลาดในการวิเคราะห์รูปภาพ: " + (error.message || "กรุณาลองใหม่อีกครั้ง"));
+        showKidAlert("เกิดข้อผิดพลาดในการวิเคราะห์รูปภาพ: " + (error.message || "กรุณาลองใหม่อีกครั้ง"));
     } finally {
         btn.disabled = false;
         btn.innerHTML = `✨ สกัดคำศัพท์ด้วย Gemini 3.5 Flash Lite`;
@@ -1384,9 +1410,9 @@ function saveSelectedOcrVocab() {
         updateCard();
         if (vocabSubMode === 'photo') setupBulkPhotoSheet();
         if (vocabSubMode === 'match') startMatchingGame();
-        alert(`🎉 เพิ่มคำศัพท์ใหม่สำเร็จทั้งหมด ${addedCount} คำเรียบร้อยแล้วครับ!`);
+        showKidAlert(`🎉 เพิ่มคำศัพท์ใหม่สำเร็จทั้งหมด ${addedCount} คำเรียบร้อยแล้วครับ!`);
     } else {
-        alert("ไม่ได้เลือกคำศัพท์ใหม่ หรือมีคำศัพท์เหล่านี้ในระบบอยู่แล้วครับ");
+        showKidAlert("ไม่ได้เลือกคำศัพท์ใหม่ หรือมีคำศัพท์เหล่านี้ในระบบอยู่แล้วครับ");
     }
 
     closeOcrModal();

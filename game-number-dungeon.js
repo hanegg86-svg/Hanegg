@@ -42,7 +42,7 @@ function startDungeonGame(diff) {
     // เช็กโควต้ารอบเล่นประจำวันก่อนเริ่มเกม
     if (typeof isParentUser !== 'undefined' && typeof isDailyLimitEnabled !== 'undefined' && typeof todayPlayedRounds !== 'undefined' && typeof dailyLimitRounds !== 'undefined') {
         if (!isParentUser && isDailyLimitEnabled && todayPlayedRounds >= dailyLimitRounds) {
-            alert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
+            showKidAlert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
             return;
         }
     }
@@ -139,7 +139,7 @@ function showSkillBriefingNotice(kLvl, fLvl, wLvl, wBonus) {
     }
 
     setTimeout(() => {
-        alert(`🛡️ บัฟทักษะประจำตัวน้อง${currentUser}:\n\n` + skillMsgs.join('\n'));
+        showKidAlert(`🛡️ บัฟทักษะประจำตัวน้อง${currentUser}:\n\n` + skillMsgs.join('\n'));
     }, 150);
 }
 
@@ -247,7 +247,7 @@ function moveDungeonPlayer(r, c) {
     // บล็อกการเคลื่อนที่หากเล่นเกินโควต้า
     if (typeof isParentUser !== 'undefined' && typeof isDailyLimitEnabled !== 'undefined' && typeof todayPlayedRounds !== 'undefined' && typeof dailyLimitRounds !== 'undefined') {
         if (!isParentUser && isDailyLimitEnabled && todayPlayedRounds >= dailyLimitRounds) {
-            alert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
+            showKidAlert(`🛑 หนูเล่นครบโควต้ารวม ${dailyLimitRounds} รอบประจำวันแล้วนะ พักสายตาก่อนแล้วมาเล่นใหม่พรุ่งนี้นะครับ!`);
             return;
         }
     }
@@ -262,7 +262,7 @@ function moveDungeonPlayer(r, c) {
 
     // ป้องกันการเดินผ่านประตูหากยังไม่ปราบบอส
     if (cell.type === 'exit' && !dungeonBossDefeated) {
-        alert("🚪 ประตูทางออกถูกผนึกไว้! ต้องปราบ BOSS 👹 ก่อนจึงจะผ่านออกไปได้ครับ!");
+        showKidAlert("🚪 ประตูทางออกถูกผนึกไว้! ต้องปราบ BOSS 👹 ก่อนจึงจะผ่านออกไปได้ครับ!");
         return;
     }
 
@@ -289,7 +289,7 @@ function moveDungeonPlayer(r, c) {
 
     // ตรวจสอบสถานะ Game Over หากคะแนนหมด
     if (dungeonScore <= 0) {
-        alert("💀 พลังคะแนนหมดแล้ว! น้องพ่ายแพ้ในดันเจี้ยน ลองเริ่มใหม่อีกครั้งนะ!");
+        showKidAlert("💀 พลังคะแนนหมดแล้ว! น้องพ่ายแพ้ในดันเจี้ยน ลองเริ่มใหม่อีกครั้งนะ!");
         startDungeonGame(dungeonCurrentDiff);
         return;
     }
@@ -308,9 +308,9 @@ function moveDungeonPlayer(r, c) {
         } else {
             setTimeout(() => {
                 if (dungeonScore < minTarget) {
-                    alert(`🚪 ถึงทางออกแล้ว แต่คะแนนน้อยเกินไป! (${dungeonScore} คะแนน / ต้องได้ช่วง ${minTarget} - ${maxTarget})`);
+                    showKidAlert(`🚪 ถึงทางออกแล้ว แต่คะแนนน้อยเกินไป! (${dungeonScore} คะแนน / ต้องได้ช่วง ${minTarget} - ${maxTarget})`);
                 } else {
-                    alert(`🚪 ถึงทางออกแล้ว แต่คะแนนเกินเป้าหมาย! (${dungeonScore} คะแนน / ต้องได้ช่วง ${minTarget} - ${maxTarget})`);
+                    showKidAlert(`🚪 ถึงทางออกแล้ว แต่คะแนนเกินเป้าหมาย! (${dungeonScore} คะแนน / ต้องได้ช่วง ${minTarget} - ${maxTarget})`);
                 }
             }, 100);
         }
@@ -433,7 +433,7 @@ function handleBossAnswer(selected, correct, r, c) {
     closeBossModal();
 
     if (selected === correct) {
-        alert("🎉 สุดยอดมาก! น้องแก้โจทย์สำเร็จ พิชิตบอสและเปิดทางผ่านประตูทางออกได้แล้ว! 🗝️✨");
+        showKidAlert("🎉 สุดยอดมาก! น้องแก้โจทย์สำเร็จ พิชิตบอสและเปิดทางผ่านประตูทางออกได้แล้ว! 🗝️✨");
         
         dungeonBossDefeated = true;
         dungeonPlayerX = r;
@@ -451,10 +451,10 @@ function handleBossAnswer(selected, correct, r, c) {
         const finalPenalty = Math.round(basePenalty * (1 - reductionPct));
 
         dungeonScore -= finalPenalty;
-        alert(`💥 ตอบผิดนะ! โดนบอสโจมตีหักคะแนน -${finalPenalty} คะแนน (พลังกายช่วยลดความเสียหายแล้ว) ลองใหม่อีกครั้งนะ!`);
+        showKidAlert(`💥 ตอบผิดนะ! โดนบอสโจมตีหักคะแนน -${finalPenalty} คะแนน (พลังกายช่วยลดความเสียหายแล้ว) ลองใหม่อีกครั้งนะ!`);
         
         if (dungeonScore <= 0) {
-            alert("💀 พลังคะแนนหมดแล้ว! น้องพ่ายแพ้ในดันเจี้ยน ลองเริ่มใหม่อีกครั้งนะ!");
+            showKidAlert("💀 พลังคะแนนหมดแล้ว! น้องพ่ายแพ้ในดันเจี้ยน ลองเริ่มใหม่อีกครั้งนะ!");
             startDungeonGame(dungeonCurrentDiff);
             return;
         }
@@ -477,6 +477,8 @@ function showCompletionModalDungeon() {
     document.getElementById("summary-saved-badge").className = "bg-emerald-50 text-emerald-800 text-xs font-bold p-2.5 rounded-xl border border-emerald-200";
     document.getElementById("completion-subtitle").innerText = `🎉 น้อง${currentUser || 'เด็กๆ'} พิชิตดันเจี้ยนสำเร็จแล้ว!`;
     document.getElementById("completion-modal").classList.remove("hidden");
+    if (window.AppSFX) window.AppSFX.playFanfare();
+    if (typeof launchConfetti === "function") launchConfetti(2200);
 
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
